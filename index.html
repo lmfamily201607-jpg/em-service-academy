@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EM Service Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical workplace tool; plain Thai, short labels
+   IDEA: a 90-day runway — every new hire is a marker moving along a 30/60/90 track
+   PICTURE: the runway strip, people plotted by days since start, coloured by progress
+   COLOUR and TYPE: white, ink #0b0b10, signal green #00a862 band, mist #eafaf2; Prompt + IBM Plex Sans Thai
+   LAYOUT: top bar on desktop, bottom tab bar on phones; runway first, figures in one ruled row */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mute:light-dark(#5b6168,#9db3a6);--line:light-dark(#e3e7ea,#1d3328);--mist:light-dark(#eafaf2,#0d2419);--g:#00a862;--gd:light-dark(#007a47,#3fd193);--card:light-dark(#fff,#0b1c13);--warn:light-dark(#b45309,#f59e0b);--red:light-dark(#c62828,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,4vw,40px)}h2{font-size:22px}h3{font-size:17px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.muted{color:var(--mute)}.small{font-size:13px}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:inherit}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+.btn.del{color:var(--red)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+input,select,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+input[type=checkbox]{width:22px;min-height:22px;flex:none}
+label{display:block;font-weight:500;margin:12px 0 4px}
+.err{color:var(--red);font-size:13px;margin-top:4px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font-family:Prompt;font-weight:600;white-space:nowrap}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--g);display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px}
+nav.main{display:flex;gap:4px;flex:1;overflow-x:auto}
+nav.main a,.tabbar a{text-decoration:none;color:var(--mute);padding:8px 12px;border-radius:8px;white-space:nowrap;font-weight:500}
+nav.main a.on{background:var(--mist);color:var(--gd)}
+.who{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.who select{width:auto;max-width:180px;min-height:36px;font-size:14px;padding:4px 8px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--mist);color:var(--gd);display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.tabbar{display:none}
+@media(max-width:760px){nav.main{display:none}.who .nm{display:none}.logo span{display:none}.top .wrap{justify-content:space-between}
+ .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow-x:auto}
+ .tabbar a{flex:1 0 auto;text-align:center;font-size:13px;padding:10px 6px;min-height:44px}
+ .tabbar a.on{color:var(--gd);background:var(--mist)}
+ body{padding-bottom:72px}}
+.hero{background:var(--g);color:#fff}.hero h1{color:#fff}.hero .sub{color:#d8f5e6}
+.fig{position:relative;min-height:220px;margin-top:18px;background:rgba(255,255,255,.1);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:14px 16px;border-right:1px solid var(--line)}
+.stats b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Prompt}
+.stats small{color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sp{flex:1}.row>h1.sp,.row>h2.sp{flex:1 1 220px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--mute);font-weight:500}
+td.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:var(--mist);color:var(--gd);white-space:nowrap}
+.pill.w{background:light-dark(#fff4e5,#2a1c06);color:var(--warn)}.pill.r{background:light-dark(#fdecec,#2a0d0d);color:var(--red)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none;min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:6px 14px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mod{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+.num{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:600}
+.mod.done .num{background:var(--g);border-color:var(--g);color:#fff}
+.mod ul{margin:6px 0 0;padding-left:20px;color:var(--mute)}
+.mod details summary{cursor:pointer;color:var(--gd);font-weight:500;min-height:32px}
+@media(max-width:600px){.mod{grid-template-columns:36px minmax(0,1fr)}.mod>.act{grid-column:2}.num{width:36px;height:36px}}
+.sopl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.sop{cursor:pointer;text-align:left;font:inherit}
+.sop code{font-size:13px;color:var(--gd)}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+.ph{margin-top:22px}
+.ci{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ci .t{flex:1}
+.ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-weight:700;color:#fff}
+.ck.s1{background:var(--warn);border-color:var(--warn)}.ck.s2{background:var(--g);border-color:var(--g)}
+.gate{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.gate .l{background:var(--g);color:#fff;padding:clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.gate .r{padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:center}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px;max-height:50vh;overflow:auto}
+.pick button{display:flex;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:56px}
+.pick small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:760px){.gate{grid-template-columns:minmax(0,1fr)}.gate .l{padding-block:28px}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:min(720px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px}
+@media(min-width:761px){.modal{align-items:center}.sheet{border-radius:18px}}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:10;max-width:90vw}
+.toast.on{opacity:1}.toast.bad{background:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.banner{background:light-dark(#fff4e5,#2a1c06);color:var(--warn);padding:8px max(5vw,16px);font-size:14px}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute)}
+pre,.scroll{overflow-x:auto}textarea{min-height:110px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<div id="app"><div class="band"><h1>EM Service Academy</h1><p class="muted" id="boot">กำลังเชื่อมต่อฐานข้อมูล…</p></div></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+/* ---------- connection: fill these two values from Supabase > Project Settings > API ---------- */
+const SUPABASE_URL=window.EM_SUPABASE_URL||'https://alqronqovhinoxlsawdb.supabase.co';
+const SUPABASE_ANON_KEY=window.EM_SUPABASE_ANON_KEY||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFscXJvbnFvdmhpbm94bHNhd2RiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMDg3ODIsImV4cCI6MjExMTg4NDc4Mn0.1afqslyjxGm80RcJmE2YvIsOeBC0R3fC88qPjidJzaQ';
+/* ---------- schema: the single source of truth for every table ---------- */
+const ROLES=[['super','Super Admin','จัดการระบบทั้งหมด'],['manager','Manager','ดูภาพรวมและ KPI'],['supervisor','Supervisor','ควบคุมและประเมินทีม'],['trainer','Trainer','สอนงานและตรวจ Checklist'],['employee','Employee','เรียนและทำแบบทดสอบ']];
+const PHASES=[{d:30,name:'1–30 วัน',goal:'เรียนรู้ระบบและเข้าใจงาน'},{d:60,name:'31–60 วัน',goal:'ปฏิบัติงานจริงภายใต้การดูแล'},{d:90,name:'61–90 วัน',goal:'รับผิดชอบงานได้ด้วยตนเอง'}];
+const SCH={
+ employees:{label:'พนักงาน',title:r=>r.name,fields:[
+  {k:'code',l:'รหัสพนักงาน',t:'text',req:1,uniq:1},{k:'name',l:'ชื่อ-นามสกุล',t:'text',req:1},{k:'email',l:'อีเมล (ใช้เข้าสู่ระบบ)',t:'email',req:1,uniq:1},{k:'positionId',l:'ตำแหน่ง',t:'ref',ref:'positions',req:1},{k:'role',l:'สิทธิ์ผู้ใช้งาน',t:'sel',opts:ROLES.map(r=>[r[0],r[1]]),req:1},{k:'startDate',l:'วันเริ่มงาน',t:'date',req:1},{k:'trainerId',l:'Trainer ผู้ดูแล',t:'ref',ref:'employees'},{k:'status',l:'สถานะ',t:'sel',opts:[['active','ทำงานอยู่'],['left','ลาออก']],req:1}],cols:['code','name','email','positionId','role','startDate','status'],usedBy:[['employees','trainerId']]},
+ positions:{label:'ตำแหน่ง',title:r=>r.name,fields:[
+  {k:'group',l:'กลุ่มงาน',t:'text',req:1},{k:'name',l:'ชื่อตำแหน่ง',t:'text',req:1,uniq:1},{k:'track',l:'ใช้หลักสูตรของสายงาน',t:'ref',ref:'tracks',req:1},{k:'order',l:'ลำดับ',t:'int',min:0,max:999}],cols:['group','name','track'],usedBy:[['employees','positionId']]},
+ tracks:{label:'สายงาน',title:r=>r.name,fields:[
+  {k:'name',l:'ชื่อสายงาน',t:'text',req:1,uniq:1},{k:'order',l:'ลำดับ',t:'int',min:0,max:999}],cols:['name','order'],usedBy:[['positions','track'],['modules','track'],['sops','track']]},
+ modules:{label:'บทเรียน',title:r=>r.title,fields:[
+  {k:'track',l:'สายงาน',t:'ref',ref:'tracks',req:1},{k:'title',l:'ชื่อบทเรียน',t:'text',req:1},{k:'minutes',l:'ระยะเวลา (นาที)',t:'int',req:1,min:1,max:600},{k:'points',l:'หัวข้อย่อย (บรรทัดละหัวข้อ)',t:'lines'},{k:'sop',l:'คู่มืออ้างอิง',t:'ref',ref:'sops'},{k:'media',l:'ลิงก์วิดีโอ/เอกสาร (Google Drive)',t:'url'},{k:'order',l:'ลำดับในหลักสูตร',t:'int',req:1,min:1,max:999}],cols:['track','order','title','minutes']},
+ sops:{label:'คู่มือ SOP / WI',title:r=>r.code+' '+r.title,fields:[
+  {k:'code',l:'รหัสเอกสาร',t:'text',req:1,uniq:1,pat:/^[A-Z0-9-]{3,30}$/,patMsg:'ใช้ A–Z ตัวเลข และ - เท่านั้น'},{k:'title',l:'ชื่อเอกสาร',t:'text',req:1},{k:'track',l:'สายงาน (ว่าง = ทุกตำแหน่ง)',t:'ref',ref:'tracks'},{k:'version',l:'ฉบับที่',t:'text',req:1},{k:'status',l:'สถานะ',t:'sel',opts:[['draft','ร่าง รอตรวจ'],['active','ใช้งาน']],req:1},{k:'steps',l:'ขั้นตอน (บรรทัดละขั้น)',t:'lines',req:1},{k:'link',l:'ลิงก์เอกสารฉบับเต็ม (Google Drive)',t:'url'}],cols:['code','title','track','version','status'],usedBy:[['modules','sop']]},
+ checklist:{label:'OJT Checklist',title:r=>r.text,fields:[
+  {k:'phase',l:'ช่วง',t:'sel',opts:PHASES.map(p=>[String(p.d),p.name]),req:1},{k:'text',l:'รายการ',t:'text',req:1},{k:'order',l:'ลำดับ',t:'int',req:1,min:1,max:999}],cols:['phase','order','text']},
+ kpiDefs:{label:'ตัวชี้วัด KPI',title:r=>r.name,fields:[
+  {k:'name',l:'ชื่อตัวชี้วัด',t:'text',req:1,uniq:1},{k:'unit',l:'หน่วย',t:'text'},{k:'target',l:'เป้าหมาย',t:'num',req:1},{k:'lowerBetter',l:'ค่ายิ่งต่ำยิ่งดี',t:'bool'},{k:'order',l:'ลำดับ',t:'int',min:0,max:999}],cols:['name','target','unit']}};
+const COLS=[...Object.keys(SCH),'progress','evaluations','kpiValues'];
+
+/* ---------- state ---------- */
+const D={};COLS.forEach(c=>D[c]={});
+let sb=null,myEmail=null,admin=false,ready=0,offline=false,actAs=null,pending=false;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=0)=>Number.isFinite(+v)?+v:d;
+const list=(c,f)=>Object.entries(D[c]).map(([id,r])=>({id,...r})).filter(f||(()=>1));
+const byOrder=(a,b)=>num(a.order,999)-num(b.order,999)||String(a.name||a.title||'').localeCompare(String(b.name||b.title||''),'th');
+const todayStr=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+const days=e=>{const t=Date.parse(String(e.startDate)+'T00:00:00+07:00');return Number.isFinite(t)?Math.floor((Date.now()-t)/864e5):0};
+const thDate=s=>{const t=Date.parse(String(s)+'T00:00:00+07:00');return Number.isFinite(t)?new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}):'–'};
+const roleName=r=>(ROLES.find(x=>x[0]===r)||[,'–'])[1];
+const ini=n=>esc(String(n||'?').trim().charAt(0));
+function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='toast on'+(bad?' bad':'');clearTimeout(toast.h);toast.h=setTimeout(()=>e.className='toast',bad?4000:1800)}
+
+/* ---------- derived ---------- */
+const posOf=e=>D.positions[e?.positionId]||null;
+const trackOf=e=>posOf(e)?.track||'';
+const modsOf=tr=>list('modules',m=>m.track===tr).sort(byOrder);
+const prog=e=>D.progress[e.id]||{};
+const pct=e=>{const ms=modsOf(trackOf(e)),dn=prog(e).done||{};return ms.length?Math.round(100*ms.filter(m=>dn[m.id]).length/ms.length):0};
+const chkItems=()=>list('checklist').sort((a,b)=>num(a.phase)-num(b.phase)||byOrder(a,b));
+const chkPct=e=>{const it=chkItems(),c=prog(e).chk||{};return it.length?Math.round(100*it.filter(i=>c[i.id]?.s===2).length/it.length):0};
+const evals=e=>D.evaluations[e.id]||{};
+const active=()=>list('employees',e=>e.status!=='left');
+const isNew=e=>e.role==='employee'&&days(e)>=0&&days(e)<=90;
+const evDue=e=>isNew(e)?PHASES.filter(p=>days(e)>=p.d&&!evals(e)[p.d]).map(p=>p.d):[];
+function me(){
+ if(actAs&&D.employees[actAs])return{id:actAs,...D.employees[actAs]};
+ const e=myEmail&&list('employees',x=>String(x.email||'').toLowerCase()===myEmail&&x.status!=='left')[0];if(e)return e;
+ if(admin)return{id:null,name:'ผู้ดูแลระบบ',role:'super'};
+ return null}
+const can=(...r)=>{const u=me();return !!u&&r.includes(u.role)};
+const isSuper=()=>(admin&&!actAs)||can('super');
+
+/* ---------- writes: one at a time per document, validated before sending ---------- */
+const queue={};
+function write(path,data){
+ if(offline||!sb){toast('ยังไม่ได้เชื่อมต่อฐานข้อมูล จึงบันทึกไม่ได้',1);return Promise.resolve(false)}
+ const [col,...rest]=path.split('/'),id=rest.join('/');
+ const run=()=>(data===null?sb.from('docs').delete().eq('collection',col).eq('id',id):sb.from('docs').upsert({collection:col,id,data})).then(r=>{if(r.error)throw r.error;return true}).then(x=>x,err=>{
+  const m=/row-level security|permission|42501/i.test(err?.message||err?.code||'')?'คุณไม่มีสิทธิ์บันทึกข้อมูลนี้':/fetch|network/i.test(err?.message||'')?'เชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง':'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง';
+  toast(m,1);return false});
+ return queue[path]=(queue[path]||Promise.resolve()).then(run,run)}
+const stamp=()=>({updatedAt:new Date().toISOString(),updatedBy:me()?.id||myEmail||null});
+function setProgress(e,fn){const p=JSON.parse(JSON.stringify(prog(e)));p.done=p.done||{};p.chk=p.chk||{};fn(p);Object.assign(p,stamp());D.progress[e.id]=p;return write('progress/'+e.id,p)}
+
+/* ---------- generic validated form ---------- */
+function fieldHtml(c,f,v){
+ const id='f_'+f.k,lab=`<label for="${id}">${esc(f.l)}${f.req?' *':''}</label>`,er=`<div class="err" id="e_${f.k}"></div>`;
+ if(f.t==='bool')return `<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="${id}" ${v?'checked':''}>${esc(f.l)}</label>`;
+ if(f.t==='sel')return lab+`<select id="${id}">${f.req?'':'<option value="">–</option>'}${f.opts.map(([k,t])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(t)}</option>`).join('')}</select>`+er;
+ if(f.t==='ref'){const rs=list(f.ref).sort(f.ref==='sops'?(a,b)=>String(a.code).localeCompare(String(b.code)):byOrder);return lab+`<select id="${id}"><option value="">${f.req?'เลือก…':'– ไม่ระบุ –'}</option>${rs.map(r=>`<option value="${esc(r.id)}" ${v===r.id?'selected':''}>${esc(SCH[f.ref].title(r))}</option>`).join('')}</select>`+er}
+ if(f.t==='lines')return lab+`<textarea id="${id}">${esc((Array.isArray(v)?v:[]).join('\n'))}</textarea>`+er;
+ const type={int:'number',num:'number',date:'date',url:'url',email:'email'}[f.t]||'text';
+ return lab+`<input id="${id}" type="${type}" ${f.t==='num'?'step="any"':''} value="${esc(v??'')}">`+er}
+function readForm(c,selfId){
+ const out={},errs={};
+ for(const f of SCH[c].fields){const el=$('#f_'+f.k);let v;
+  if(f.t==='bool')v=el.checked;
+  else if(f.t==='lines')v=el.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,40);
+  else v=el.value.trim();
+  const empty=f.t!=='bool'&&(Array.isArray(v)?!v.length:v==='');
+  if(f.req&&empty){errs[f.k]='กรอกช่องนี้';continue}
+  if(!empty&&f.t!=='bool'&&f.t!=='lines'){
+   if(f.t==='text'&&v.length>200)errs[f.k]='ยาวเกิน 200 ตัวอักษร';
+   if(f.pat&&!f.pat.test(v))errs[f.k]=f.patMsg;
+   if(f.t==='int'||f.t==='num'){const n=Number(v);if(!Number.isFinite(n)||(f.t==='int'&&!Number.isInteger(n)))errs[f.k]='ใส่ตัวเลข'+(f.t==='int'?'จำนวนเต็ม':'');else if(f.min!=null&&n<f.min||f.max!=null&&n>f.max)errs[f.k]=`ใส่ค่า ${f.min}–${f.max}`;else v=n}
+   if(f.t==='date'){const t=Date.parse(v+'T00:00:00+07:00');if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(t))errs[f.k]='วันที่ไม่ถูกต้อง';else if(+v.slice(0,4)>2400)errs[f.k]='ใช้ปี ค.ศ.';else if(t>Date.now()+366*864e5)errs[f.k]='วันที่ไกลเกินไป'}
+   if(f.t==='url'&&!/^https:\/\/\S+$/.test(v))errs[f.k]='ลิงก์ต้องขึ้นต้นด้วย https://';
+   if(f.t==='email'){v=v.toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))errs[f.k]='อีเมลไม่ถูกต้อง'}
+   if(f.t==='ref'&&!D[f.ref][v])errs[f.k]='ไม่พบข้อมูลที่อ้างถึง';
+   if(f.t==='ref'&&f.ref===c&&v===selfId)errs[f.k]='เลือกตัวเองไม่ได้';
+   if(f.uniq&&list(c,r=>r.id!==selfId&&String(r[f.k]??'').trim().toLowerCase()===String(v).toLowerCase()).length)errs[f.k]='ซ้ำกับข้อมูลที่มีอยู่';
+  }
+  out[f.k]=empty?(f.t==='lines'?[]:null):v}
+ $$('#sheet .err').forEach(e=>e.textContent='');
+ Object.entries(errs).forEach(([k,m])=>{const e=$('#e_'+k);if(e)e.textContent=m});
+ return Object.keys(errs).length?null:out}
+function editRec(c,id,after){
+ const r=id?D[c][id]:{},s=SCH[c];
+ openM(`<form id="ef" novalidate><div class="row"><h2 class="sp">${id?'แก้ไข':'เพิ่ม'}${esc(s.label)}</h2><button type="button" class="btn sm" data-x>ปิด</button></div>
+ ${s.fields.map(f=>fieldHtml(c,f,r[f.k]??(f.k==='status'?(c==='sops'?'draft':'active'):f.k==='role'?'employee':''))).join('')}
+ <div class="row" style="margin-top:18px"><button class="btn pri" id="sv">บันทึก</button>${id?'<button type="button" class="btn del" id="dl">ลบ</button>':''}</div><div class="err" id="e_all"></div></form>`);
+ $('#ef').onsubmit=async ev=>{ev.preventDefault();const d=readForm(c,id);if(!d)return;$('#sv').disabled=true;
+  const nid=id||crypto.randomUUID();const rec={...d,...stamp()};
+  if(await write(c+'/'+nid,rec)){D[c][nid]=rec;closeM();toast('บันทึกแล้ว');after&&after(nid);paint()}else $('#sv').disabled=false};
+ const dl=$('#dl');if(dl)dl.onclick=async()=>{
+  const used=(s.usedBy||[]).flatMap(([cc,k])=>list(cc,x=>x[k]===id&&x.id!==id));
+  if(used.length){$('#e_all').textContent=`ลบไม่ได้ เพราะยังมี ${used.length} รายการอ้างถึงข้อมูลนี้${c==='employees'?' (เปลี่ยนสถานะเป็นลาออกแทนได้)':''}`;return}
+  if(dl.dataset.ok!=='1'){dl.dataset.ok='1';dl.textContent='กดอีกครั้งเพื่อยืนยันการลบ';return}
+  if(await write(c+'/'+id,null)){delete D[c][id];closeM();toast('ลบแล้ว');paint()}}}
+function cell(c,k,v){const f=SCH[c].fields.find(x=>x.k===k);if(v==null||v==='')return '–';
+ if(f.t==='ref')return D[f.ref][v]?esc(SCH[f.ref].title(D[f.ref][v])):'<span class="pill r">ไม่พบ</span>';
+ if(f.t==='sel')return esc((f.opts.find(o=>o[0]===String(v))||[,v])[1]);
+ if(f.t==='date')return esc(thDate(v));return esc(v)}
+
+/* ---------- shell & routing ---------- */
+function menu(){const m=[['dashboard','ภาพรวม'],['training','ศูนย์เรียนรู้'],['sop','คู่มือ SOP / WI'],['checklist','OJT Checklist']];
+ if(can('manager','supervisor','trainer')||isSuper())m.push(['team','ทีมงาน']);
+ if(can('manager','supervisor')||isSuper())m.push(['kpi','KPI']);
+ if(isSuper())m.push(['data','ข้อมูลหลัก']);return m}
+function view(){const h=location.hash.slice(1);return menu().some(m=>m[0]===h)?h:'dashboard'}
+function openM(h){$('#sheet').innerHTML=h;$('#modal').classList.add('on');$$('#sheet [data-x]').forEach(b=>b.onclick=closeM);const f=$('#sheet input,#sheet select,#sheet textarea');f&&f.focus()}
+function closeM(){if(!$('#modal').classList.contains('on'))return;$('#modal').classList.remove('on');if(pending)paint()}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+function shell(body){
+ const u=me(),v=view(),m=menu();
+ const emps=active().sort((a,b)=>String(a.name).localeCompare(String(b.name),'th'));
+ $('#app').innerHTML=`<header class="top"><div class="wrap"><div class="logo"><i>EM</i><span>Service Academy</span></div>
+ <nav class="main" aria-label="เมนูหลัก">${m.map(([id,t])=>`<a href="#${id}" class="${v===id?'on':''}">${t}</a>`).join('')}</nav>
+ <div class="who">${admin&&emps.length?`<select id="as" aria-label="ดูในมุมมองของ"><option value="">มุมมองของฉัน</option>${emps.map(e=>`<option value="${esc(e.id)}" ${actAs===e.id?'selected':''}>ดูแบบ ${esc(e.name)}</option>`).join('')}</select>`:''}
+ <span class="av">${ini(u.name)}</span><span class="nm"><b>${esc(u.name)}</b><br><span class="small muted">${esc(roleName(u.role))}</span></span><button class="btn sm" id="so2">ออก</button></div></div></header>
+ ${actAs?`<div class="banner">กำลังดูในมุมมองของ ${esc(u.name)} การบันทึกจะเป็นข้อมูลจริงของคนนี้</div>`:''}
+ ${body}<nav class="tabbar" aria-label="เมนู">${m.map(([id,t])=>`<a href="#${id}" class="${v===id?'on':''}">${t.replace('คู่มือ SOP / WI','คู่มือ').replace('OJT Checklist','Checklist').replace('ศูนย์เรียนรู้','เรียน').replace('ข้อมูลหลัก','ข้อมูล')}</a>`).join('')}</nav>`;
+ const as=$('#as');if(as)as.onchange=()=>{actAs=as.value||null;location.hash='dashboard';paint()};
+ $('#so2').onclick=()=>sb.auth.signOut().then(()=>location.reload())}
+function paint(){
+ const a=document.activeElement;
+ if($('#modal').classList.contains('on')||(a&&a.closest&&a.closest('#app')&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id!=='q'&&a.id!=='gs')){pending=true;return}
+ pending=false;
+ if(!ready&&!offline)return;
+ const u=me();if(!u)return gate();
+ ({dashboard:()=>u.role==='employee'?dashEmp(u):dashboard(),training,sop,checklist,team,kpi,data:dataPage})[view()]()}
+let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})};
+window.addEventListener('hashchange',()=>{paint();window.scrollTo(0,0)});
+
+/* ---------- who are you ---------- */
+function gate(){
+ const signed=!!myEmail;
+ $('#app').innerHTML=`<div class="gate"><div class="l"><div class="logo"><i>EM</i>EM Service Academy</div><h1>ระบบบริหารงานและสอนงานแผนกบริการ</h1>
+ <p class="sub" style="max-width:520px">เรียนหลักสูตรตามตำแหน่ง ทำตามคู่มือ และติดตามเส้นทาง 30 / 60 / 90 วัน ข้อมูลทุกอย่างเก็บในฐานข้อมูลกลางของแผนก</p></div>
+ <div class="r">${offline?'<h2>เชื่อมต่อฐานข้อมูลไม่ได้</h2><p class="muted">ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้าอีกครั้ง</p>':signed?`
+ <h2>ยังไม่มีสิทธิ์เข้าใช้</h2><p class="muted">อีเมล <b>${esc(myEmail)}</b> ยังไม่อยู่ในรายชื่อพนักงาน แจ้งผู้ดูแลระบบให้เพิ่มอีเมลนี้ในข้อมูลหลัก &gt; พนักงาน</p><p><button class="btn" id="so">ออกจากระบบ</button></p>`:`
+ <h2>เข้าสู่ระบบ</h2><p class="muted">ใส่อีเมลบริษัทของคุณ ระบบจะส่งลิงก์เข้าสู่ระบบไปที่อีเมล</p>
+ <form id="lf" novalidate><label for="le">อีเมล</label><input id="le" type="email" autocomplete="email" required><p><button class="btn pri" style="width:100%" id="lb">ส่งลิงก์เข้าสู่ระบบ</button></p><div class="err" id="lerr"></div></form>`}</div></div>`;
+ const so=$('#so');if(so)so.onclick=()=>sb.auth.signOut().then(()=>location.reload());
+ const lf=$('#lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();const em=$('#le').value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('#lerr').textContent='อีเมลไม่ถูกต้อง';return}
+  $('#lb').disabled=true;const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0]}});
+  if(error){$('#lb').disabled=false;$('#lerr').textContent=/rate|seconds/i.test(error.message)?'ขอลิงก์ถี่เกินไป รอสักครู่แล้วลองใหม่':'ส่งลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง';return}
+  lf.innerHTML=`<p>ส่งลิงก์ไปที่ <b>${esc(em)}</b> แล้ว เปิดอีเมลแล้วกดลิงก์เพื่อเข้าสู่ระบบ</p><p class="muted small">ไม่เห็นอีเมล ลองดูในโฟลเดอร์สแปม</p>`}}
+
+/* ---------- 90-day runway picture ---------- */
+function runway(sub,title){
+ return `<section class="band hero"><div class="wrap"><p class="sub small" style="margin:0">${sub}</p><h1>${title}</h1>
+ <div class="fig" id="rw" role="img" aria-label="ตำแหน่งพนักงานใหม่บนเส้นทาง 90 วัน"><svg></svg></div>
+ <div class="legend"><span style="--c:#fff">เรียนแล้ว 70% ขึ้นไป</span><span style="--c:#ffd166">40–69%</span><span style="--c:#ff8a80">ต่ำกว่า 40%</span><span style="--c:transparent">ตัวเลขในวง = % หลักสูตรที่เรียนจบ</span></div></div></section>`}
+function drawRunway(ppl){
+ const box=$('#rw');if(!box)return;const s=box.querySelector('svg');
+ const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(W<120||H<120)return;const L=24,R=W-24,x=d=>L+(R-L)*Math.min(90,Math.max(0,d))/90,mid=H-56;
+  let o=PHASES.map((p,i)=>`<rect x="${x(p.d-30)+2}" y="12" width="${x(p.d)-x(p.d-30)-4}" height="${H-30}" rx="10" fill="#fff" fill-opacity="${.04+i*.04}"/><text x="${x(p.d-30)+12}" y="34" fill="#fff" font-size="14" font-weight="600">${p.name}</text>${W>620?`<text x="${x(p.d-30)+12}" y="52" fill="#fff" fill-opacity=".8" font-size="13">${p.goal}</text>`:''}`).join('');
+  o+=`<line x1="${L}" y1="${mid}" x2="${R}" y2="${mid}" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;
+  o+=[0,30,60,90].map(d=>`<text x="${x(d)}" y="${H-10}" fill="#fff" font-size="13" text-anchor="${d?d===90?'end':'middle':'start'}">${d?'วันที่ '+d:'เริ่มงาน'}</text>`).join('');
+  if(!ppl.length)o+=`<text x="${W/2}" y="${mid-30}" fill="#fff" font-size="15" text-anchor="middle">ยังไม่มีพนักงานใหม่ในช่วง 90 วัน</text>`;
+  const placed=[],r=W<520?14:17;
+  ppl.slice().sort((a,b)=>days(a)-days(b)).forEach(u=>{const cx=x(days(u));let lane=0;while(lane<5&&placed.some(p=>p.l===lane&&Math.abs(p.x-cx)<r*2+4))lane++;placed.push({x:cx,l:lane});
+   const cy=mid-lane*(r*2+6),p=pct(u),c=p>=70?'#fff':p>=40?'#ffd166':'#ff8a80';
+   o+=`<g><title>${esc(u.name)} · ${esc(posOf(u)?.name||'')} · วันที่ ${days(u)} · เรียนแล้ว ${p}%</title><circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" stroke="#00a862" stroke-width="3"/><text x="${cx}" y="${cy+4.5}" text-anchor="middle" font-size="${W<520?10:12}" font-weight="600" fill="#0b0b10">${p}</text></g>`});
+  s.innerHTML=o};
+ drawRunway.ro&&drawRunway.ro.disconnect();drawRunway.ro=new ResizeObserver(draw);drawRunway.ro.observe(box);draw()}
+
+/* ---------- dashboard ---------- */
+function latestKpi(){const ms=Object.keys(D.kpiValues).sort();return ms.length?{month:ms[ms.length-1],...D.kpiValues[ms[ms.length-1]]}:null}
+function dashboard(){
+ const emps=active(),nh=emps.filter(isNew),due=nh.filter(x=>evDue(x).length);
+ const inprog=nh.filter(x=>pct(x)>0&&pct(x)<100).length,avg=nh.length?Math.round(nh.reduce((a,x)=>a+pct(x),0)/nh.length):0;
+ const evAvg=d=>{const v=emps.map(x=>evals(x)[d]?.score).filter(Number.isFinite);return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+' / 5':'–'};
+ const k=latestKpi(),defs=list('kpiDefs').sort(byOrder);
+ const today=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
+ shell(runway('ภาพรวมแผนก Service · '+esc(today),nh.length?`พนักงานใหม่ ${nh.length} คนอยู่บนเส้นทาง 90 วัน${due.length?` · ${due.length} คนรอประเมิน`:''}`:'ภาพรวมแผนก Service')+
+ `<section class="band"><div class="wrap"><div class="stats">
+ <div><b>${emps.length}</b><small>พนักงานทั้งหมด</small></div><div><b>${nh.length}</b><small>พนักงานใหม่ (≤ 90 วัน)</small></div>
+ <div><b>${inprog}</b><small>กำลังเรียนหลักสูตร</small></div><div><b>${avg}%</b><small>อัตราการเรียนจบเฉลี่ย</small></div>
+ <div><b style="color:var(--warn)">${due.length}</b><small>รอประเมิน</small></div></div>
+ <div class="grid2" style="margin-top:28px"><div><h2>พนักงานใหม่และสถานะประเมิน</h2>
+ ${nh.length?`<table class="stack" style="margin-top:8px"><thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>วันที่</th><th>หลักสูตร</th><th>สถานะ</th></tr></thead><tbody>
+ ${nh.sort((a,b)=>evDue(b).length-evDue(a).length||days(b)-days(a)).map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(posOf(x)?.name||'–')}</td><td class="n">${days(x)}</td><td><div class="bar"><i style="width:${pct(x)}%"></i></div><span class="small muted">${pct(x)}%</span></td><td>${evDue(x).length?`<span class="pill w">รอประเมิน ${evDue(x).join(', ')} วัน</span>`:'<span class="pill">ตามแผน</span>'}</td></tr>`).join('')}</tbody></table>`:`<div class="empty" style="margin-top:12px">ยังไม่มีพนักงานใหม่ในช่วง 90 วัน${isSuper()?' เพิ่มพนักงานได้ที่เมนูข้อมูลหลัก':''}</div>`}</div>
+ <div><h2>ผลประเมิน 30 / 60 / 90 วัน</h2><div class="stats" style="margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))">${PHASES.map(p=>`<div><b>${evAvg(p.d)}</b><small>${p.d} วัน</small></div>`).join('')}</div>
+ <h2 style="margin-top:24px">KPI ภาพรวมแผนก</h2>${k?`<p class="small muted">เดือน ${esc(k.month)}</p>`:''}
+ ${defs.length&&k?defs.map(d=>{const v=k.values?.[d.id];if(!Number.isFinite(v))return `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><span class="sp">${esc(d.name)}</span><span class="muted">ยังไม่กรอก</span></div>`;const ok=d.lowerBetter?v<=d.target:v>=d.target;return `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><span class="sp">${esc(d.name)}</span><b style="white-space:nowrap">${esc(v)} ${esc(d.unit||'')}</b><span class="pill ${ok?'':'w'}">เป้า ${esc(d.target)} ${esc(d.unit||'')}</span></div>`}).join(''):'<div class="empty" style="margin-top:12px">ยังไม่มีผล KPI กรอกได้ที่เมนู KPI</div>'}
+ </div></div></div></section>`);
+ drawRunway(nh)}
+function dashEmp(u){
+ const p=posOf(u),ms=modsOf(trackOf(u)),dn=prog(u).done||{},next=ms.find(m=>!dn[m.id]),d=days(u),ph=PHASES.find(x=>d<x.d)||PHASES[2],ev=evals(u);
+ shell(runway(esc((p?.group||'')+' · '+(p?.name||'')),`สวัสดี ${esc(u.name)} วันนี้เป็นวันที่ ${Math.max(0,d)} ของคุณ`)+
+ `<section class="band"><div class="wrap"><div class="stats"><div><b>${pct(u)}%</b><small>หลักสูตรของฉัน</small></div><div><b>${ms.filter(m=>dn[m.id]).length} / ${ms.length}</b><small>บทเรียนที่จบ</small></div><div><b>${chkPct(u)}%</b><small>Checklist ที่รับรองแล้ว</small></div><div><b>${ph.name}</b><small>${ph.goal}</small></div></div>
+ <div class="grid2" style="margin-top:28px"><div class="card"><h2>บทเรียนถัดไป</h2>${next?`<h3 style="margin-top:12px">${esc(next.title)}</h3><p class="muted">${esc(next.minutes)} นาที${D.sops[next.sop]?' · คู่มือ '+esc(D.sops[next.sop].code):''}</p><a class="btn pri" href="#training">ไปเรียนต่อ</a>`:ms.length?'<p>คุณเรียนหลักสูตรของตำแหน่งครบแล้ว รอ Trainer ตรวจ Checklist</p>':'<p class="muted">ยังไม่มีบทเรียนสำหรับตำแหน่งนี้</p>'}</div>
+ <div class="card"><h2>ผลประเมินของฉัน</h2>${PHASES.map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="sp">ประเมิน ${x.d} วัน</span>${ev[x.d]?`<b>${esc(ev[x.d].score)} / 5</b>`:d>=x.d?'<span class="pill w">รอหัวหน้าประเมิน</span>':`<span class="muted small">อีก ${x.d-d} วัน</span>`}</div>`).join('')}</div></div></div></section>`);
+ drawRunway([u])}
+
+/* ---------- training ---------- */
+let curTrack=null,curFor=null;
+function training(){
+ const u=me(),mine=trackOf(u),tracks=list('tracks').sort(byOrder);
+ if(curFor!==u.id||!D.tracks[curTrack]){curTrack=mine||tracks[0]?.id;curFor=u.id}
+ const ms=modsOf(curTrack),dn=prog(u).done||{},done=ms.filter(m=>dn[m.id]).length,mineView=!!(u.id&&curTrack===mine);
+ shell(`<section class="band"><div class="wrap"><h1>ศูนย์เรียนรู้</h1><p class="muted">หลักสูตรแยกตามสายงาน${mine?` หลักสูตรของคุณคือ <b>${esc(D.tracks[mine]?.name)}</b>`:''}</p>
+ <div class="tabs">${tracks.map(t=>`<button data-t="${esc(t.id)}" class="${t.id===curTrack?'on':''}">${esc(t.name)}${t.id===mine?' · ของฉัน':''}</button>`).join('')}</div>
+ ${curTrack?`<div class="row" style="margin:18px 0 6px"><h2 class="sp">${esc(D.tracks[curTrack]?.name)}</h2><span class="muted">${mineView?done+' / ':''}${ms.length} บทเรียน · ${ms.reduce((a,m)=>a+num(m.minutes),0)} นาที</span></div>
+ ${mineView?`<div class="bar"><i style="width:${ms.length?100*done/ms.length:0}%"></i></div>`:''}
+ ${ms.length?ms.map((m,i)=>{const ok=mineView&&dn[m.id],sp=D.sops[m.sop];return `<div class="mod ${ok?'done':''}"><div class="num">${ok?'✓':i+1}</div><div><h3>${esc(m.title)}</h3><span class="small muted">${esc(m.minutes)} นาที${sp?` · <a href="#sop" data-s="${esc(m.sop)}" style="color:var(--gd)">${esc(sp.code)}</a>`:''}${ok?' · จบเมื่อ '+esc(thDate(dn[m.id])):''}</span>
+ ${(m.points||[]).length?`<details><summary>สิ่งที่จะได้เรียน</summary><ul>${m.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></details>`:''}${/^https:\/\//.test(m.media||'')?`<a class="small" style="color:var(--gd)" href="${esc(m.media)}" target="_blank" rel="noopener">เปิดสื่อการสอน</a>`:''}</div>
+ <div class="act">${mineView?`<button class="btn sm ${ok?'':'pri'}" data-m="${esc(m.id)}">${ok?'ยกเลิกว่าจบ':'เรียนจบบทนี้'}</button>`:''}</div></div>`}).join(''):'<div class="empty" style="margin-top:12px">ยังไม่มีบทเรียนในสายงานนี้</div>'}`:'<div class="empty">ยังไม่มีสายงานในระบบ</div>'}
+ </div></section>`);
+ $$('[data-t]').forEach(b=>b.onclick=()=>{curTrack=b.dataset.t;training()});
+ $$('[data-m]').forEach(b=>b.onclick=()=>{const id=b.dataset.m;setProgress(u,p=>{if(p.done[id])delete p.done[id];else p.done[id]=todayStr()}).then(ok=>{if(ok)toast('บันทึกแล้ว');paint()});paint()});
+ $$('[data-s]').forEach(a=>a.onclick=e=>{e.preventDefault();openSop(a.dataset.s)})}
+
+/* ---------- SOP ---------- */
+function openSop(id){const s=D.sops[id];if(!s)return;
+ openM(`<div class="row"><code style="color:var(--gd)">${esc(s.code)}</code><span class="pill">ฉบับที่ ${esc(s.version)}</span>${s.status!=='active'?'<span class="pill w">ร่าง รอตรวจ</span>':''}<span class="sp"></span><button class="btn sm" data-x>ปิด</button></div>
+ <h2 style="margin-top:10px">${esc(s.title)}</h2><p class="muted">สายงาน: ${D.tracks[s.track]?esc(D.tracks[s.track].name):'ทุกตำแหน่ง'}${s.updatedAt?' · ปรับปรุง '+esc(thDate(String(s.updatedAt).slice(0,10))):''}</p>
+ <ol class="steps">${(s.steps||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${/^https:\/\//.test(s.link||'')?`<a class="btn" href="${esc(s.link)}" target="_blank" rel="noopener">เปิดเอกสารฉบับเต็ม</a>`:''}`)}
+let q='',sopTr='mine';
+function sop(){
+ const mine=trackOf(me());if(!mine&&sopTr==='mine')sopTr='all';
+ const tr=sopTr==='mine'?mine:sopTr;
+ const ls=list('sops').sort((a,b)=>String(a.code).localeCompare(String(b.code))).filter(s=>(sopTr==='all'||!s.track||s.track===tr)&&(s.code+' '+s.title+' '+(s.steps||[]).join(' ')).toLowerCase().includes(q.toLowerCase()));
+ shell(`<section class="band"><div class="wrap"><h1>คู่มือ SOP / WI</h1><p class="muted">มาตรฐานการทำงานของแผนก ค้นหาตามรหัส ชื่อ หรือขั้นตอน</p>
+ <div class="row" style="margin:14px 0 18px"><input id="q" placeholder="ค้นหา เช่น EM DMS, รับรถ, SLA" value="${esc(q)}" style="flex:2 1 240px" aria-label="ค้นหาคู่มือ"><select id="tr" style="flex:1 1 180px" aria-label="สายงาน">${mine?'<option value="mine">ตำแหน่งของฉัน</option>':''}<option value="all">ทั้งหมด</option>${list('tracks').sort(byOrder).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
+ <div class="sopl">${ls.map(s=>`<button class="card sop" data-s="${esc(s.id)}"><code>${esc(s.code)}</code>${s.status!=='active'?' <span class="pill w">ร่าง</span>':''}<h3 style="margin:6px 0">${esc(s.title)}</h3><span class="small muted">${(s.steps||[]).length} ขั้นตอน · ฉบับที่ ${esc(s.version)}</span></button>`).join('')||'<div class="empty">ไม่พบคู่มือ</div>'}</div></div></section>`);
+ $('#tr').value=sopTr;
+ $('#q').oninput=e=>{q=e.target.value;const pos=e.target.selectionStart;sop();const i=$('#q');i.focus();i.setSelectionRange(pos,pos)};
+ $('#tr').onchange=e=>{sopTr=e.target.value;sop()};
+ $$('[data-s]').forEach(b=>b.onclick=()=>openSop(b.dataset.s))}
+
+/* ---------- checklist ---------- */
+function chkHtml(u,verifier){
+ const c=prog(u).chk||{},items=chkItems();
+ if(!items.length)return '<div class="empty" style="margin-top:12px">ยังไม่มีรายการ Checklist</div>';
+ return PHASES.map(p=>{const it=items.filter(i=>num(i.phase)===p.d),ok=it.filter(i=>c[i.id]?.s===2).length;if(!it.length)return '';
+  return `<div class="ph"><div class="row"><h3 class="sp">${p.name} · ${p.goal}</h3><span class="muted small">รับรองแล้ว ${ok}/${it.length}</span></div>
+  ${it.map(i=>{const r=c[i.id]||{},s=r.s||0,by=D.employees[r.by]?.name;return `<div class="ci"><span class="ck s${s}" aria-hidden="true">${s===2?'✓':s===1?'•':''}</span><span class="t">${esc(i.text)}<br><span class="small muted">${s===2?`รับรองโดย ${esc(by||'ผู้ดูแลระบบ')} · ${esc(thDate(r.at))}`:s===1?`ทำแล้วเมื่อ ${esc(thDate(r.at))} รอ Trainer ตรวจ`:'ยังไม่เริ่ม'}</span></span>
+  ${verifier?(s===2?`<button class="btn sm" data-c="${esc(i.id)}" data-v="1">ยกเลิกรับรอง</button>`:`<button class="btn sm pri" data-c="${esc(i.id)}" data-v="2">รับรอง</button>`):s===0?`<button class="btn sm pri" data-c="${esc(i.id)}" data-v="1">ทำแล้ว</button>`:s===1?`<button class="btn sm" data-c="${esc(i.id)}" data-v="0">ยกเลิก</button>`:''}</div>`}).join('')}</div>`}).join('')}
+function bindChk(u,again){$$('[data-c]').forEach(b=>b.onclick=()=>{const id=b.dataset.c,v=+b.dataset.v;setProgress(u,p=>{if(!v)delete p.chk[id];else p.chk[id]={s:v,by:me().id,at:todayStr()}}).then(ok=>{if(ok)toast('บันทึกแล้ว');again()});again()})}
+function checklist(){
+ const u=me();
+ if(!u.id){shell('<section class="band"><div class="wrap"><div class="empty">บัญชีผู้ดูแลระบบไม่มี Checklist ของตัวเอง ตรวจ Checklist ของพนักงานได้ที่เมนูทีมงาน</div></div></section>');return}
+ shell(`<section class="band"><div class="wrap" style="max-width:860px"><h1>OJT Checklist ของฉัน</h1><p class="muted">กด “ทำแล้ว” เมื่อทำได้ แล้ว Trainer จะตรวจและรับรอง</p>
+ <div class="row" style="margin-top:14px"><div class="bar sp"><i style="width:${chkPct(u)}%"></i></div><b>${chkPct(u)}%</b></div>${chkHtml(u,false)}</div></section>`);
+ bindChk(u,checklist)}
+
+/* ---------- team ---------- */
+let mineOnly=false;
+function team(){
+ const u=me();let ls=active().filter(x=>x.role==='employee'||x.trainerId);
+ if(mineOnly&&u.id)ls=ls.filter(x=>x.trainerId===u.id);
+ ls.sort((a,b)=>days(a)-days(b));
+ const tsv=()=>['รหัส\tชื่อ\tตำแหน่ง\tวันเริ่มงาน\tวันที่\tหลักสูตร %\tChecklist %\tประเมิน 30\tประเมิน 60\tประเมิน 90',...ls.map(x=>[x.code,x.name,posOf(x)?.name||'',x.startDate,days(x),pct(x),chkPct(x),...PHASES.map(p=>evals(x)[p.d]?.score??'')].map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
+ shell(`<section class="band"><div class="wrap"><div class="row"><h1 class="sp">ทีมงานและการสอนงาน</h1><button class="btn" id="cp">คัดลอกเป็นตาราง</button></div>
+ <p class="muted">กดที่ชื่อเพื่อตรวจ Checklist${can('manager','supervisor')||isSuper()?' และบันทึกผลประเมิน':''} ปุ่มคัดลอกใช้วางลง Google Sheets ได้ทันที</p>
+ ${u.id?`<label style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="mo" ${mineOnly?'checked':''}>แสดงเฉพาะคนที่ฉันเป็น Trainer</label>`:''}
+ ${ls.length?`<table class="stack" style="margin-top:12px"><thead><tr><th>พนักงาน</th><th>ตำแหน่ง</th><th>วันที่</th><th>หลักสูตร</th><th>Checklist</th><th>ประเมิน</th></tr></thead><tbody>
+ ${ls.map(x=>`<tr><td><button class="btn sm" data-p="${esc(x.id)}">${esc(x.name)}</button></td><td>${esc(posOf(x)?.name||'–')}</td><td class="n">${days(x)}</td><td class="n">${pct(x)}%</td><td class="n">${chkPct(x)}%</td><td>${PHASES.map(p=>evals(x)[p.d]?`<span class="pill">${p.d}: ${esc(evals(x)[p.d].score)}/5</span>`:evDue(x).includes(p.d)?`<span class="pill w">${p.d}: รอ</span>`:'').join(' ')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin-top:12px">ยังไม่มีพนักงานในรายการ</div>'}</div></section>`);
+ $$('[data-p]').forEach(b=>b.onclick=()=>person(b.dataset.p));
+ const mo=$('#mo');if(mo)mo.onchange=()=>{mineOnly=mo.checked;team()};
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(tsv());toast('คัดลอกแล้ว วางใน Google Sheets ได้เลย')}catch(e){openM(`<div class="row"><h2 class="sp">คัดลอกข้อมูล</h2><button class="btn sm" data-x>ปิด</button></div><p class="muted">เลือกทั้งหมดแล้วคัดลอก</p><textarea readonly style="min-height:300px" aria-label="ข้อมูลสำหรับคัดลอก">${esc(tsv())}</textarea>`)}}}
+function person(id){
+ const ev=can('manager','supervisor')||isSuper();
+ const p1=()=>{const u={id,...D.employees[id]},e=evals(u);
+  openM(`<div class="row"><span class="av">${ini(u.name)}</span><div class="sp"><h2>${esc(u.name)}</h2><span class="muted small">${esc(posOf(u)?.name||'–')} · วันที่ ${days(u)} · หลักสูตร ${pct(u)}%</span></div><button class="btn sm" data-x>ปิด</button></div>
+  ${ev?`<h3 style="margin-top:18px">ผลประเมิน (1–5)</h3><div class="row" style="margin-top:6px;align-items:start">${PHASES.map(p=>`<label style="margin:0;flex:1 1 140px">${p.d} วัน<select data-e="${p.d}" ${days(u)<p.d-7?'disabled':''}><option value="">–</option>${[1,2,3,4,5].map(n=>`<option ${e[p.d]?.score===n?'selected':''}>${n}</option>`).join('')}</select><span class="small muted" style="font-weight:400">${e[p.d]?'โดย '+esc(D.employees[e[p.d].by]?.name||'ผู้ดูแลระบบ')+' · '+esc(thDate(e[p.d].at)):days(u)<p.d-7?'ยังไม่ถึงช่วงประเมิน':''}</span></label>`).join('')}</div>`:''}
+  ${chkHtml(u,true)}`);
+  bindChk(u,p1);
+  $$('[data-e]').forEach(s=>s.onchange=async()=>{const v=+s.value,cur=JSON.parse(JSON.stringify(evals(u)));if(v)cur[s.dataset.e]={score:v,by:me().id,at:todayStr()};else delete cur[s.dataset.e];Object.assign(cur,stamp());if(await write('evaluations/'+id,cur)){D.evaluations[id]=cur;toast('บันทึกผลประเมินแล้ว');p1()}})};
+ p1()}
+
+/* ---------- KPI entry ---------- */
+let kMonth=todayStr().slice(0,7);
+function kpi(){
+ const defs=list('kpiDefs').sort(byOrder),cur=D.kpiValues[kMonth]||{},edit=can('manager')||isSuper();
+ const months=Object.keys(D.kpiValues).sort().reverse();
+ shell(`<section class="band"><div class="wrap" style="max-width:860px"><h1>KPI รายเดือน</h1><p class="muted">กรอกผลจริงของแผนกทุกเดือน หน้าภาพรวมจะแสดงเดือนล่าสุดที่กรอก${edit?'':' (Manager หรือ Super Admin เป็นผู้กรอก)'}</p>
+ <label for="km">เดือน</label><input type="month" id="km" value="${esc(kMonth)}" style="max-width:220px">
+ ${defs.length?`<form id="kf" novalidate>${defs.map(d=>`<label for="k_${esc(d.id)}">${esc(d.name)} <span class="muted small" style="font-weight:400">เป้า ${esc(d.target)} ${esc(d.unit||'')}${d.lowerBetter?' (ยิ่งต่ำยิ่งดี)':''}</span></label><input id="k_${esc(d.id)}" type="number" step="any" value="${esc(cur.values?.[d.id]??'')}" ${edit?'':'disabled'}>`).join('')}
+ ${edit?'<p><button class="btn pri">บันทึก KPI เดือนนี้</button></p>':''}<div class="err" id="kerr"></div></form>`:'<div class="empty" style="margin-top:12px">ยังไม่มีตัวชี้วัด เพิ่มได้ที่ข้อมูลหลัก</div>'}
+ ${months.length?`<h2 style="margin-top:28px">ประวัติ</h2><div class="scroll"><table><thead><tr><th>เดือน</th>${defs.map(d=>`<th>${esc(d.name)}</th>`).join('')}</tr></thead><tbody>${months.map(m=>`<tr><td>${esc(m)}</td>${defs.map(d=>`<td class="n">${esc(D.kpiValues[m].values?.[d.id]??'–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}</div></section>`);
+ $('#km').onchange=e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){kMonth=e.target.value;e.target.blur();kpi()}};
+ const kf=$('#kf');if(kf)kf.onsubmit=async e=>{e.preventDefault();const values={};let bad=0;
+  defs.forEach(d=>{const v=$('#k_'+d.id).value.trim();if(v==='')return;const n=Number(v);if(!Number.isFinite(n))bad=1;else values[d.id]=n});
+  if(bad){$('#kerr').textContent='ใส่ได้เฉพาะตัวเลข';return}
+  const rec={month:kMonth,values,...stamp()};document.activeElement?.blur();if(await write('kpiValues/'+kMonth,rec)){D.kpiValues[kMonth]=rec;toast('บันทึก KPI แล้ว');kpi()}}}
+
+/* ---------- master data ---------- */
+let dTab='employees';
+function dataPage(){
+ const s=SCH[dTab];let rows=list(dTab);
+ rows.sort(dTab==='employees'?(a,b)=>String(a.name).localeCompare(String(b.name),'th'):dTab==='modules'?(a,b)=>num(D.tracks[a.track]?.order)-num(D.tracks[b.track]?.order)||byOrder(a,b):dTab==='checklist'?(a,b)=>num(a.phase)-num(b.phase)||byOrder(a,b):dTab==='sops'?(a,b)=>String(a.code).localeCompare(String(b.code)):byOrder);
+ shell(`<section class="band"><div class="wrap"><h1>ข้อมูลหลัก</h1><p class="muted">ทุกหน้าในแอปอ่านจากตารางเหล่านี้ เพิ่มตำแหน่ง หลักสูตร หรือคู่มือใหม่ได้โดยไม่ต้องแก้ระบบ</p>
+ <div class="tabs" style="margin-top:14px">${Object.entries(SCH).map(([k,v])=>`<button data-d="${k}" class="${k===dTab?'on':''}">${esc(v.label)} (${Object.keys(D[k]).length})</button>`).join('')}</div>
+ <div class="row" style="margin:16px 0 8px"><h2 class="sp">${esc(s.label)}</h2>${dTab==='employees'?'<button class="btn" id="im">นำเข้าจาก Google Sheets</button>':''}<button class="btn pri" id="add">เพิ่ม</button></div>
+ ${rows.length?`<table class="stack"><thead><tr>${s.cols.map(k=>`<th>${esc(s.fields.find(f=>f.k===k).l)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr>${s.cols.map(k=>`<td>${cell(dTab,k,r[k])}</td>`).join('')}<td class="n"><button class="btn sm" data-ed="${esc(r.id)}">แก้ไข</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">ยังไม่มีข้อมูล กด “เพิ่ม” เพื่อเริ่ม</div>'}
+${dTab==='employees'?`<p class="note">พนักงานเข้าสู่ระบบด้วยอีเมลที่ใส่ไว้ในรายชื่อ คนที่ไม่มีอีเมลในรายชื่อจะเข้าใช้ไม่ได้</p>`:''}</div></section>`);
+ $$('[data-d]').forEach(b=>b.onclick=()=>{dTab=b.dataset.d;dataPage()});
+ $('#add').onclick=()=>editRec(dTab);
+ $$('[data-ed]').forEach(b=>b.onclick=()=>editRec(dTab,b.dataset.ed));
+ const im=$('#im');if(im)im.onclick=importEmp}
+function importEmp(){
+ openM(`<div class="row"><h2 class="sp">นำเข้าพนักงาน</h2><button class="btn sm" data-x>ปิด</button></div>
+ <p class="muted">คัดลอกจาก Google Sheets แล้ววางที่นี่ 6 คอลัมน์ตามลำดับ: รหัสพนักงาน, ชื่อ-นามสกุล, อีเมล, ชื่อตำแหน่ง (ตรงกับในระบบ), สิทธิ์ (Super Admin / Manager / Supervisor / Trainer / Employee), วันเริ่มงาน (ปี ค.ศ. เช่น 2026-11-20)</p>
+ <textarea id="tsv" aria-label="ข้อมูลพนักงาน" placeholder="EM001&#9;สมหญิง ใจงาม&#9;somying@company.com&#9;Call Center&#9;Employee&#9;2026-11-20"></textarea><p><button class="btn" id="chk">ตรวจข้อมูล</button></p><div id="res"></div>`);
+ $('#chk').onclick=()=>{
+  const lines=$('#tsv').value.split('\n').map(l=>l.replace(/\r$/,'')).filter(l=>l.trim());
+  const codes=new Set(list('employees').map(e=>String(e.code).toLowerCase())),emails=new Set(list('employees').map(e=>String(e.email||'').toLowerCase())),seenE=new Set(),seen=new Set(),ok=[],bad=[];
+  lines.forEach((l,i)=>{const c=l.split('\t').map(s=>s.trim());if(i===0&&/รหัส|code/i.test(c[0]))return;
+   const [code,name,emailRaw,pos,role,start]=c,email=String(emailRaw||'').toLowerCase(),errs=[];
+   const p=list('positions',x=>String(x.name).toLowerCase()===String(pos||'').toLowerCase())[0];
+   const r=ROLES.find(x=>x[1].toLowerCase()===String(role||'').toLowerCase()||x[0]===String(role||'').toLowerCase());
+   if(!code)errs.push('ไม่มีรหัส');else if(codes.has(code.toLowerCase())||seen.has(code.toLowerCase()))errs.push('รหัสซ้ำ');
+   if(!name)errs.push('ไม่มีชื่อ');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))errs.push('อีเมลไม่ถูกต้อง');else if(emails.has(email)||seenE.has(email))errs.push('อีเมลซ้ำ');seenE.add(email);if(!p)errs.push('ไม่พบตำแหน่ง "'+(pos||'')+'"');if(!r)errs.push('สิทธิ์ไม่ถูกต้อง');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(start||'')||!Number.isFinite(Date.parse(start)))errs.push('วันที่ไม่ถูกต้อง');else if(+start.slice(0,4)>2400)errs.push('ใช้ปี ค.ศ.');
+   if(code)seen.add(code.toLowerCase());
+   if(errs.length)bad.push(`แถว ${i+1}: ${errs.join(', ')}`);else ok.push({code,name,email,positionId:p.id,role:r[0],startDate:start,trainerId:null,status:'active'})});
+  $('#res').innerHTML=`<p>ผ่าน ${ok.length} แถว${bad.length?` · มีปัญหา ${bad.length} แถว`:''}</p>${bad.length?`<ul class="err">${bad.slice(0,30).map(b=>`<li>${esc(b)}</li>`).join('')}</ul><p class="muted small">แก้แถวที่มีปัญหาก่อน แล้วกดตรวจอีกครั้ง</p>`:ok.length?`<button class="btn pri" id="go">นำเข้า ${ok.length} คน</button>`:''}`;
+  const go=$('#go');if(go)go.onclick=async()=>{go.disabled=true;let n=0;for(const r of ok){const id=crypto.randomUUID(),rec={...r,...stamp()};if(await write('employees/'+id,rec)){D.employees[id]=rec;n++;go.textContent=`กำลังนำเข้า ${n}/${ok.length}`}else break;await new Promise(r=>setTimeout(r,300))}closeM();toast(`นำเข้าแล้ว ${n} คน`);paint()}}}
+
+/* ---------- boot: load all rows once, then follow live changes ---------- */
+(async()=>{
+ const fail=setTimeout(()=>{if(!ready){offline=true;paint()}},12000);
+ if(!window.supabase||SUPABASE_URL.startsWith('__')){clearTimeout(fail);offline=true;$('#boot').textContent='ยังไม่ได้ตั้งค่าการเชื่อมต่อ Supabase';return}
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true}});
+ const {data:{session}}=await sb.auth.getSession();
+ sb.auth.onAuthStateChange((ev,ses)=>{const e=ses?.user?.email?.toLowerCase()||null;if(e!==myEmail)location.reload()});
+ myEmail=session?.user?.email?.toLowerCase()||null;
+ if(!myEmail){clearTimeout(fail);ready=1;paint();return}
+ const {data:ad}=await sb.rpc('is_admin');admin=!!ad;
+ const loadAll=async()=>{let from=0;const all=[];for(;;){const {data,error}=await sb.from('docs').select('collection,id,data').range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break;from+=1000}
+  COLS.forEach(c=>D[c]={});for(const r of all)if(D[r.collection]&&r.data&&typeof r.data==='object')D[r.collection][r.id]=r.data};
+ try{await loadAll()}catch(e){clearTimeout(fail);offline=true;paint();return}
+ clearTimeout(fail);ready=1;paint();
+ sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=p.new&&p.new.collection?p.new:p.old;if(!r||!D[r.collection])return;
+  if(p.eventType==='DELETE')delete D[r.collection][r.id];else if(p.new.data&&typeof p.new.data==='object')D[r.collection][r.id]=p.new.data;schedule()}).subscribe();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().then(schedule,()=>{})});
+})();
+}
+</script>
+</body>
+</html>
