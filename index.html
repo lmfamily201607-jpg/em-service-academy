@@ -137,7 +137,7 @@ const COLS=[...Object.keys(SCH),'progress','evaluations','kpiValues'];
 
 /* ---------- state ---------- */
 const D={};COLS.forEach(c=>D[c]={});
-let sb=null,myEmail=null,admin=false,ready=0,offline=false,actAs=null,pending=false;
+let sb=null,myEmail=null,admin=false,ready=0,offline=false,actAs=null,pending=false,hasAdmin=true;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>Number.isFinite(+v)?+v:d;
@@ -214,14 +214,25 @@ function readForm(c,selfId){
  $$('#sheet .err').forEach(e=>e.textContent='');
  Object.entries(errs).forEach(([k,m])=>{const e=$('#e_'+k);if(e)e.textContent=m});
  return Object.keys(errs).length?null:out}
+const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint32Array(10));return Array.from(r,x=>a[x%a.length]).join('')};
+const pwField=(isNew)=>`<label for="f_pw">${isNew?'รหัสผ่านเริ่มต้น *':'ตั้งรหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)'}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="f_pw" type="text" autocomplete="new-password" spellcheck="false" style="flex:1"><button type="button" class="btn sm" id="pwg">สุ่มรหัส</button></div><p class="muted small" style="margin:4px 0 0">อย่างน้อย 8 ตัว ระบบไม่เก็บรหัสนี้ไว้ให้ดูภายหลัง จดแล้วแจ้งพนักงาน</p><div class="err" id="e_pw"></div>`;
+function acctErr(e){const m=String(e?.message||e||'');return /short_password/.test(m)?'รหัสผ่านต้องมีอย่างน้อย 8 ตัว':/need_password/.test(m)?'พนักงานคนนี้ยังไม่มีบัญชี ตั้งรหัสผ่านก่อนบันทึก':/not_admin|42501/.test(m)?'เฉพาะผู้ดูแลระบบเท่านั้นที่สร้างบัญชีได้':/bad_email/.test(m)?'อีเมลไม่ถูกต้อง':'สร้างบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง'}
+async function syncAcct(email,pw,role,status){const {error}=await sb.rpc('admin_sync_user',{p_email:email,p_password:pw||null,p_admin:role==='super'&&status!=='left'});return error?acctErr(error):null}
 function editRec(c,id,after){
  const r=id?D[c][id]:{},s=SCH[c];
  openM(`<form id="ef" novalidate><div class="row"><h2 class="sp">${id?'แก้ไข':'เพิ่ม'}${esc(s.label)}</h2><button type="button" class="btn sm" data-x>ปิด</button></div>
  ${s.fields.map(f=>fieldHtml(c,f,r[f.k]??(f.k==='status'?(c==='sops'?'draft':'active'):f.k==='role'?'employee':''))).join('')}
+ ${c==='employees'?pwField(!id):''}
  <div class="row" style="margin-top:18px"><button class="btn pri" id="sv">บันทึก</button>${id?'<button type="button" class="btn del" id="dl">ลบ</button>':''}</div><div class="err" id="e_all"></div></form>`);
- $('#ef').onsubmit=async ev=>{ev.preventDefault();const d=readForm(c,id);if(!d)return;$('#sv').disabled=true;
+ const pwg=$('#pwg');if(pwg)pwg.onclick=()=>{$('#f_pw').value=genPw()};
+ $('#ef').onsubmit=async ev=>{ev.preventDefault();const d=readForm(c,id);
+  let pw='';if(c==='employees'){pw=$('#f_pw').value.trim();$('#e_pw').textContent='';
+   if(!id&&!pw){$('#e_pw').textContent='ตั้งรหัสผ่านเริ่มต้น';return}
+   if(pw&&pw.length<8){$('#e_pw').textContent='รหัสผ่านต้องมีอย่างน้อย 8 ตัว';return}}
+  if(!d)return;$('#sv').disabled=true;
+  if(c==='employees'){const er=await syncAcct(d.email,pw,d.role,d.status);if(er){$('#e_pw').textContent=er;$('#sv').disabled=false;return}}
   const nid=id||crypto.randomUUID();const rec={...d,...stamp()};
-  if(await write(c+'/'+nid,rec)){D[c][nid]=rec;closeM();toast('บันทึกแล้ว');after&&after(nid);paint()}else $('#sv').disabled=false};
+  if(await write(c+'/'+nid,rec)){D[c][nid]=rec;closeM();toast(pw?'บันทึกแล้ว แจ้งอีเมลและรหัสผ่านให้พนักงาน':'บันทึกแล้ว');after&&after(nid);paint()}else $('#sv').disabled=false};
  const dl=$('#dl');if(dl)dl.onclick=async()=>{
   const used=(s.usedBy||[]).flatMap(([cc,k])=>list(cc,x=>x[k]===id&&x.id!==id));
   if(used.length){$('#e_all').textContent=`ลบไม่ได้ เพราะยังมี ${used.length} รายการอ้างถึงข้อมูลนี้${c==='employees'?' (เปลี่ยนสถานะเป็นลาออกแทนได้)':''}`;return}
@@ -248,11 +259,23 @@ function shell(body){
  $('#app').innerHTML=`<header class="top"><div class="wrap"><div class="logo"><i>EM</i><span>Service Academy</span></div>
  <nav class="main" aria-label="เมนูหลัก">${m.map(([id,t])=>`<a href="#${id}" class="${v===id?'on':''}">${t}</a>`).join('')}</nav>
  <div class="who">${admin&&emps.length?`<select id="as" aria-label="ดูในมุมมองของ"><option value="">มุมมองของฉัน</option>${emps.map(e=>`<option value="${esc(e.id)}" ${actAs===e.id?'selected':''}>ดูแบบ ${esc(e.name)}</option>`).join('')}</select>`:''}
- <span class="av">${ini(u.name)}</span><span class="nm"><b>${esc(u.name)}</b><br><span class="small muted">${esc(roleName(u.role))}</span></span><button class="btn sm" id="so2">ออก</button></div></div></header>
+ <span class="av">${ini(u.name)}</span><span class="nm"><b>${esc(u.name)}</b><br><span class="small muted">${esc(roleName(u.role))}</span></span><button class="btn sm" id="cpw" title="เปลี่ยนรหัสผ่าน" aria-label="เปลี่ยนรหัสผ่าน">🔑</button><button class="btn sm" id="so2">ออก</button></div></div></header>
  ${actAs?`<div class="banner">กำลังดูในมุมมองของ ${esc(u.name)} การบันทึกจะเป็นข้อมูลจริงของคนนี้</div>`:''}
  ${body}<nav class="tabbar" aria-label="เมนู">${m.map(([id,t])=>`<a href="#${id}" class="${v===id?'on':''}">${t.replace('คู่มือ SOP / WI','คู่มือ').replace('OJT Checklist','Checklist').replace('ศูนย์เรียนรู้','เรียน').replace('ข้อมูลหลัก','ข้อมูล')}</a>`).join('')}</nav>`;
  const as=$('#as');if(as)as.onchange=()=>{actAs=as.value||null;location.hash='dashboard';paint()};
- $('#so2').onclick=()=>sb.auth.signOut().then(()=>location.reload())}
+ $('#so2').onclick=()=>sb.auth.signOut().then(()=>location.reload());
+ $('#cpw').onclick=changePw}
+function changePw(){
+ openM(`<form id="pf" novalidate><div class="row"><h2 class="sp">เปลี่ยนรหัสผ่าน</h2><button type="button" class="btn sm" data-x>ปิด</button></div>
+ <label for="p1">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label><input id="p1" type="password" autocomplete="new-password">
+ <label for="p2">พิมพ์รหัสผ่านใหม่อีกครั้ง</label><input id="p2" type="password" autocomplete="new-password">
+ <p><button class="btn pri" id="pb">บันทึกรหัสผ่าน</button></p><div class="err" id="perr"></div></form>`);
+ $('#pf').onsubmit=async e=>{e.preventDefault();const a=$('#p1').value,b=$('#p2').value;
+  if(a.length<8){$('#perr').textContent='รหัสผ่านต้องมีอย่างน้อย 8 ตัว';return}
+  if(a!==b){$('#perr').textContent='รหัสผ่านสองช่องไม่ตรงกัน';return}
+  $('#pb').disabled=true;const {error}=await sb.auth.updateUser({password:a});
+  if(error){$('#pb').disabled=false;$('#perr').textContent=/same|different/i.test(error.message)?'รหัสใหม่ต้องไม่ซ้ำรหัสเดิม':/weak|short/i.test(error.message)?'รหัสผ่านง่ายเกินไป':'เปลี่ยนรหัสผ่านไม่สำเร็จ ลองใหม่อีกครั้ง';return}
+  closeM();toast('เปลี่ยนรหัสผ่านแล้ว')}}
 function paint(){
  const a=document.activeElement;
  if($('#modal').classList.contains('on')||(a&&a.closest&&a.closest('#app')&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id!=='q'&&a.id!=='gs')){pending=true;return}
@@ -265,19 +288,37 @@ window.addEventListener('hashchange',()=>{paint();window.scrollTo(0,0)});
 
 /* ---------- who are you ---------- */
 function gate(){
- const signed=!!myEmail;
+ const signed=!!myEmail,first=!signed&&!hasAdmin;
  $('#app').innerHTML=`<div class="gate"><div class="l"><div class="logo"><i>EM</i>EM Service Academy</div><h1>ระบบบริหารงานและสอนงานแผนกบริการ</h1>
  <p class="sub" style="max-width:520px">เรียนหลักสูตรตามตำแหน่ง ทำตามคู่มือ และติดตามเส้นทาง 30 / 60 / 90 วัน ข้อมูลทุกอย่างเก็บในฐานข้อมูลกลางของแผนก</p></div>
  <div class="r">${offline?'<h2>เชื่อมต่อฐานข้อมูลไม่ได้</h2><p class="muted">ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้าอีกครั้ง</p>':signed?`
- <h2>ยังไม่มีสิทธิ์เข้าใช้</h2><p class="muted">อีเมล <b>${esc(myEmail)}</b> ยังไม่อยู่ในรายชื่อพนักงาน แจ้งผู้ดูแลระบบให้เพิ่มอีเมลนี้ในข้อมูลหลัก &gt; พนักงาน</p><p><button class="btn" id="so">ออกจากระบบ</button></p>`:`
- <h2>เข้าสู่ระบบ</h2><p class="muted">ใส่อีเมลบริษัทของคุณ ระบบจะส่งลิงก์เข้าสู่ระบบไปที่อีเมล</p>
- <form id="lf" novalidate><label for="le">อีเมล</label><input id="le" type="email" autocomplete="email" required><p><button class="btn pri" style="width:100%" id="lb">ส่งลิงก์เข้าสู่ระบบ</button></p><div class="err" id="lerr"></div></form>`}</div></div>`;
+ <h2>ยังไม่มีสิทธิ์เข้าใช้</h2><p class="muted">อีเมล <b>${esc(myEmail)}</b> ยังไม่อยู่ในรายชื่อพนักงาน แจ้งผู้ดูแลระบบให้เพิ่มอีเมลนี้ในข้อมูลหลัก &gt; พนักงาน</p><p><button class="btn" id="so">ออกจากระบบ</button></p>`:first?`
+ <h2>ตั้งค่าครั้งแรก: สร้างบัญชีผู้ดูแลระบบ</h2><p class="muted">ยังไม่มีผู้ดูแลระบบ บัญชีแรกที่สร้างตรงนี้จะเป็นผู้ดูแล และใช้เพิ่มพนักงานพร้อมตั้งรหัสผ่านให้ทุกคน</p>
+ <form id="lf" novalidate><label for="le">อีเมล</label><input id="le" type="email" autocomplete="email" required>
+ <label for="lp">รหัสผ่าน (อย่างน้อย 8 ตัว)</label><input id="lp" type="password" autocomplete="new-password" required>
+ <label for="lp2">พิมพ์รหัสผ่านอีกครั้ง</label><input id="lp2" type="password" autocomplete="new-password" required>
+ <p><button class="btn pri" style="width:100%" id="lb">สร้างบัญชีผู้ดูแล</button></p><div class="err" id="lerr"></div></form>`:`
+ <h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลและรหัสผ่านที่ได้รับจากผู้ดูแลระบบ</p>
+ <form id="lf" novalidate><label for="le">อีเมล</label><input id="le" type="email" autocomplete="username" required>
+ <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password" required>
+ <p><button class="btn pri" style="width:100%" id="lb">เข้าสู่ระบบ</button></p><div class="err" id="lerr"></div>
+ <p class="muted small">ลืมรหัสผ่าน แจ้งผู้ดูแลระบบให้ตั้งรหัสใหม่ หรือ <a href="#" id="ml">รับลิงก์เข้าสู่ระบบทางอีเมล</a></p></form>`}</div></div>`;
  const so=$('#so');if(so)so.onclick=()=>sb.auth.signOut().then(()=>location.reload());
- const lf=$('#lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();const em=$('#le').value.trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('#lerr').textContent='อีเมลไม่ถูกต้อง';return}
-  $('#lb').disabled=true;const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0]}});
-  if(error){$('#lb').disabled=false;$('#lerr').textContent=/rate|seconds/i.test(error.message)?'ขอลิงก์ถี่เกินไป รอสักครู่แล้วลองใหม่':'ส่งลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง';return}
-  lf.innerHTML=`<p>ส่งลิงก์ไปที่ <b>${esc(em)}</b> แล้ว เปิดอีเมลแล้วกดลิงก์เพื่อเข้าสู่ระบบ</p><p class="muted small">ไม่เห็นอีเมล ลองดูในโฟลเดอร์สแปม</p>`}}
+ const ml=$('#ml');if(ml)ml.onclick=async e=>{e.preventDefault();const em=$('#le').value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('#lerr').textContent='ใส่อีเมลก่อน แล้วกดรับลิงก์';return}
+  const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
+  $('#lerr').textContent=error?(/rate|seconds/i.test(error.message)?'ขอลิงก์ถี่เกินไป รอสักครู่แล้วลองใหม่':'ส่งลิงก์ไม่ได้ อีเมลนี้อาจยังไม่มีบัญชี'):'';
+  if(!error)$('#lf').innerHTML=`<p>ส่งลิงก์ไปที่ <b>${esc(em)}</b> แล้ว เปิดอีเมลแล้วกดลิงก์ จากนั้นกดปุ่ม 🔑 มุมขวาบนเพื่อตั้งรหัสผ่าน</p>`};
+ const lf=$('#lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();const em=$('#le').value.trim().toLowerCase(),pw=$('#lp').value,err=t=>{$('#lb').disabled=false;$('#lerr').textContent=t};
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return err('อีเมลไม่ถูกต้อง');
+  if(!pw)return err('ใส่รหัสผ่าน');
+  $('#lb').disabled=true;$('#lerr').textContent='';
+  if(first){if(pw.length<8)return err('รหัสผ่านต้องมีอย่างน้อย 8 ตัว');if(pw!==$('#lp2').value)return err('รหัสผ่านสองช่องไม่ตรงกัน');
+   const {data,error}=await sb.auth.signUp({email:em,password:pw});
+   if(error)return err(/already|registered/i.test(error.message)?'อีเมลนี้มีบัญชีแล้ว':/rate|seconds/i.test(error.message)?'ลองถี่เกินไป รอสักครู่แล้วลองใหม่':'สร้างบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง');
+   if(!data.session)lf.innerHTML='<p>สร้างบัญชีแล้ว แต่ระบบยังเปิดการยืนยันอีเมลอยู่ เปิดอีเมลแล้วกดยืนยันก่อนเข้าสู่ระบบ</p>';return}
+  const {error}=await sb.auth.signInWithPassword({email:em,password:pw});
+  if(error)return err(/invalid/i.test(error.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/confirm/i.test(error.message)?'บัญชีนี้ยังไม่ได้ยืนยันอีเมล แจ้งผู้ดูแลระบบ':/rate|seconds|many/i.test(error.message)?'ลองถี่เกินไป รอสักครู่แล้วลองใหม่':'เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง')}}
 
 /* ---------- 90-day runway picture ---------- */
 function runway(sub,title){
@@ -429,29 +470,30 @@ function dataPage(){
  <div class="tabs" style="margin-top:14px">${Object.entries(SCH).map(([k,v])=>`<button data-d="${k}" class="${k===dTab?'on':''}">${esc(v.label)} (${Object.keys(D[k]).length})</button>`).join('')}</div>
  <div class="row" style="margin:16px 0 8px"><h2 class="sp">${esc(s.label)}</h2>${dTab==='employees'?'<button class="btn" id="im">นำเข้าจาก Google Sheets</button>':''}<button class="btn pri" id="add">เพิ่ม</button></div>
  ${rows.length?`<table class="stack"><thead><tr>${s.cols.map(k=>`<th>${esc(s.fields.find(f=>f.k===k).l)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr>${s.cols.map(k=>`<td>${cell(dTab,k,r[k])}</td>`).join('')}<td class="n"><button class="btn sm" data-ed="${esc(r.id)}">แก้ไข</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">ยังไม่มีข้อมูล กด “เพิ่ม” เพื่อเริ่ม</div>'}
-${dTab==='employees'?`<p class="note">พนักงานเข้าสู่ระบบด้วยอีเมลที่ใส่ไว้ในรายชื่อ คนที่ไม่มีอีเมลในรายชื่อจะเข้าใช้ไม่ได้</p>`:''}</div></section>`);
+${dTab==='employees'?`<p class="note">พนักงานเข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่ผู้ดูแลตั้งให้ตอนเพิ่มชื่อ ลืมรหัสให้กดแก้ไขแล้วตั้งรหัสใหม่ ตั้งสิทธิ์เป็น Super Admin เพื่อให้เป็นผู้ดูแลระบบ</p>`:''}</div></section>`);
  $$('[data-d]').forEach(b=>b.onclick=()=>{dTab=b.dataset.d;dataPage()});
  $('#add').onclick=()=>editRec(dTab);
  $$('[data-ed]').forEach(b=>b.onclick=()=>editRec(dTab,b.dataset.ed));
  const im=$('#im');if(im)im.onclick=importEmp}
 function importEmp(){
  openM(`<div class="row"><h2 class="sp">นำเข้าพนักงาน</h2><button class="btn sm" data-x>ปิด</button></div>
- <p class="muted">คัดลอกจาก Google Sheets แล้ววางที่นี่ 6 คอลัมน์ตามลำดับ: รหัสพนักงาน, ชื่อ-นามสกุล, อีเมล, ชื่อตำแหน่ง (ตรงกับในระบบ), สิทธิ์ (Super Admin / Manager / Supervisor / Trainer / Employee), วันเริ่มงาน (ปี ค.ศ. เช่น 2026-11-20)</p>
- <textarea id="tsv" aria-label="ข้อมูลพนักงาน" placeholder="EM001&#9;สมหญิง ใจงาม&#9;somying@company.com&#9;Call Center&#9;Employee&#9;2026-11-20"></textarea><p><button class="btn" id="chk">ตรวจข้อมูล</button></p><div id="res"></div>`);
+ <p class="muted">คัดลอกจาก Google Sheets แล้ววางที่นี่ 7 คอลัมน์ตามลำดับ: รหัสพนักงาน, ชื่อ-นามสกุล, อีเมล, ชื่อตำแหน่ง (ตรงกับในระบบ), สิทธิ์ (Super Admin / Manager / Supervisor / Trainer / Employee), วันเริ่มงาน (ปี ค.ศ. เช่น 2026-11-20), รหัสผ่านเริ่มต้น (อย่างน้อย 8 ตัว)</p>
+ <textarea id="tsv" aria-label="ข้อมูลพนักงาน" placeholder="EM001&#9;สมหญิง ใจงาม&#9;somying@company.com&#9;Call Center&#9;Employee&#9;2026-11-20&#9;Em2026start"></textarea><p><button class="btn" id="chk">ตรวจข้อมูล</button></p><div id="res"></div>`);
  $('#chk').onclick=()=>{
   const lines=$('#tsv').value.split('\n').map(l=>l.replace(/\r$/,'')).filter(l=>l.trim());
   const codes=new Set(list('employees').map(e=>String(e.code).toLowerCase())),emails=new Set(list('employees').map(e=>String(e.email||'').toLowerCase())),seenE=new Set(),seen=new Set(),ok=[],bad=[];
   lines.forEach((l,i)=>{const c=l.split('\t').map(s=>s.trim());if(i===0&&/รหัส|code/i.test(c[0]))return;
-   const [code,name,emailRaw,pos,role,start]=c,email=String(emailRaw||'').toLowerCase(),errs=[];
+   const [code,name,emailRaw,pos,role,start,pw]=c,email=String(emailRaw||'').toLowerCase(),errs=[];
    const p=list('positions',x=>String(x.name).toLowerCase()===String(pos||'').toLowerCase())[0];
    const r=ROLES.find(x=>x[1].toLowerCase()===String(role||'').toLowerCase()||x[0]===String(role||'').toLowerCase());
    if(!code)errs.push('ไม่มีรหัส');else if(codes.has(code.toLowerCase())||seen.has(code.toLowerCase()))errs.push('รหัสซ้ำ');
    if(!name)errs.push('ไม่มีชื่อ');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))errs.push('อีเมลไม่ถูกต้อง');else if(emails.has(email)||seenE.has(email))errs.push('อีเมลซ้ำ');seenE.add(email);if(!p)errs.push('ไม่พบตำแหน่ง "'+(pos||'')+'"');if(!r)errs.push('สิทธิ์ไม่ถูกต้อง');
    if(!/^\d{4}-\d{2}-\d{2}$/.test(start||'')||!Number.isFinite(Date.parse(start)))errs.push('วันที่ไม่ถูกต้อง');else if(+start.slice(0,4)>2400)errs.push('ใช้ปี ค.ศ.');
+   if(!pw||pw.length<8)errs.push('รหัสผ่านต้องมีอย่างน้อย 8 ตัว');
    if(code)seen.add(code.toLowerCase());
-   if(errs.length)bad.push(`แถว ${i+1}: ${errs.join(', ')}`);else ok.push({code,name,email,positionId:p.id,role:r[0],startDate:start,trainerId:null,status:'active'})});
+   if(errs.length)bad.push(`แถว ${i+1}: ${errs.join(', ')}`);else ok.push({code,name,email,positionId:p.id,role:r[0],startDate:start,trainerId:null,status:'active',pw})});
   $('#res').innerHTML=`<p>ผ่าน ${ok.length} แถว${bad.length?` · มีปัญหา ${bad.length} แถว`:''}</p>${bad.length?`<ul class="err">${bad.slice(0,30).map(b=>`<li>${esc(b)}</li>`).join('')}</ul><p class="muted small">แก้แถวที่มีปัญหาก่อน แล้วกดตรวจอีกครั้ง</p>`:ok.length?`<button class="btn pri" id="go">นำเข้า ${ok.length} คน</button>`:''}`;
-  const go=$('#go');if(go)go.onclick=async()=>{go.disabled=true;let n=0;for(const r of ok){const id=crypto.randomUUID(),rec={...r,...stamp()};if(await write('employees/'+id,rec)){D.employees[id]=rec;n++;go.textContent=`กำลังนำเข้า ${n}/${ok.length}`}else break;await new Promise(r=>setTimeout(r,300))}closeM();toast(`นำเข้าแล้ว ${n} คน`);paint()}}}
+  const go=$('#go');if(go)go.onclick=async()=>{go.disabled=true;let n=0;for(const {pw,...r} of ok){const er=await syncAcct(r.email,pw,r.role,r.status);if(er){toast(`${r.name}: ${er}`,1);break}const id=crypto.randomUUID(),rec={...r,...stamp()};if(await write('employees/'+id,rec)){D.employees[id]=rec;n++;go.textContent=`กำลังนำเข้า ${n}/${ok.length}`}else break;await new Promise(r=>setTimeout(r,300))}closeM();toast(`นำเข้าแล้ว ${n} คน`);paint()}}}
 
 /* ---------- boot: load all rows once, then follow live changes ---------- */
 (async()=>{
@@ -461,7 +503,7 @@ function importEmp(){
  const {data:{session}}=await sb.auth.getSession();
  sb.auth.onAuthStateChange((ev,ses)=>{const e=ses?.user?.email?.toLowerCase()||null;if(e!==myEmail)location.reload()});
  myEmail=session?.user?.email?.toLowerCase()||null;
- if(!myEmail){clearTimeout(fail);ready=1;paint();return}
+ if(!myEmail){try{const {data:ha,error}=await sb.rpc('has_admin');if(!error)hasAdmin=ha!==false}catch(e){}clearTimeout(fail);ready=1;paint();return}
  const {data:ad}=await sb.rpc('is_admin');admin=!!ad;
  const loadAll=async()=>{let from=0;const all=[];for(;;){const {data,error}=await sb.from('docs').select('collection,id,data').range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break;from+=1000}
   COLS.forEach(c=>D[c]={});for(const r of all)if(D[r.collection]&&r.data&&typeof r.data==='object')D[r.collection][r.id]=r.data};
