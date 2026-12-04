@@ -265,9 +265,9 @@ function shell(body){
  const as=$('#as');if(as)as.onchange=()=>{actAs=as.value||null;location.hash='dashboard';paint()};
  $('#so2').onclick=()=>sb.auth.signOut().then(()=>location.reload());
  $('#cpw').onclick=changePw}
-function changePw(){
- openM(`<form id="pf" novalidate><div class="row"><h2 class="sp">เปลี่ยนรหัสผ่าน</h2><button type="button" class="btn sm" data-x>ปิด</button></div>
- <label for="p1">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label><input id="p1" type="password" autocomplete="new-password">
+function changePw(first){
+ openM(`<form id="pf" novalidate><div class="row"><h2 class="sp">${first?'ตั้งรหัสผ่าน':'เปลี่ยนรหัสผ่าน'}</h2><button type="button" class="btn sm" data-x>ปิด</button></div>
+ ${first?'<p class="muted">เข้าสู่ระบบจากลิงก์แล้ว ตั้งรหัสผ่านไว้ใช้ครั้งต่อไป</p>':''}<label for="p1">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label><input id="p1" type="password" autocomplete="new-password">
  <label for="p2">พิมพ์รหัสผ่านใหม่อีกครั้ง</label><input id="p2" type="password" autocomplete="new-password">
  <p><button class="btn pri" id="pb">บันทึกรหัสผ่าน</button></p><div class="err" id="perr"></div></form>`);
  $('#pf').onsubmit=async e=>{e.preventDefault();const a=$('#p1').value,b=$('#p2').value;
@@ -275,7 +275,7 @@ function changePw(){
   if(a!==b){$('#perr').textContent='รหัสผ่านสองช่องไม่ตรงกัน';return}
   $('#pb').disabled=true;const {error}=await sb.auth.updateUser({password:a});
   if(error){$('#pb').disabled=false;$('#perr').textContent=/same|different/i.test(error.message)?'รหัสใหม่ต้องไม่ซ้ำรหัสเดิม':/weak|short/i.test(error.message)?'รหัสผ่านง่ายเกินไป':'เปลี่ยนรหัสผ่านไม่สำเร็จ ลองใหม่อีกครั้ง';return}
-  closeM();toast('เปลี่ยนรหัสผ่านแล้ว')}}
+  closeM();toast(first?'ตั้งรหัสผ่านแล้ว ครั้งหน้าเข้าด้วยอีเมลและรหัสนี้':'เปลี่ยนรหัสผ่านแล้ว')}}
 function paint(){
  const a=document.activeElement;
  if($('#modal').classList.contains('on')||(a&&a.closest&&a.closest('#app')&&/INPUT|TEXTAREA/.test(a.tagName)&&a.id!=='q'&&a.id!=='gs')){pending=true;return}
@@ -302,13 +302,13 @@ function gate(){
  <form id="lf" novalidate><label for="le">อีเมล</label><input id="le" type="email" autocomplete="username" required>
  <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password" required>
  <p><button class="btn pri" style="width:100%" id="lb">เข้าสู่ระบบ</button></p><div class="err" id="lerr"></div>
- <p class="muted small">ลืมรหัสผ่าน แจ้งผู้ดูแลระบบให้ตั้งรหัสใหม่ หรือ <a href="#" id="ml">รับลิงก์เข้าสู่ระบบทางอีเมล</a></p></form>`}</div></div>`;
+ <p style="margin-top:14px"><button type="button" class="btn" style="width:100%" id="ml">ยังไม่มีรหัส / ลืมรหัส: ส่งลิงก์ตั้งรหัสไปที่อีเมล</button></p></form>`}</div></div>`;
  const so=$('#so');if(so)so.onclick=()=>sb.auth.signOut().then(()=>location.reload());
  const ml=$('#ml');if(ml)ml.onclick=async e=>{e.preventDefault();const em=$('#le').value.trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('#lerr').textContent='ใส่อีเมลก่อน แล้วกดรับลิงก์';return}
-  const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){$('#lerr').textContent='ใส่อีเมลในช่องด้านบนก่อน แล้วกดปุ่มนี้อีกครั้ง';return}
+  ml.disabled=true;const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname+'?setpw=1'}});ml.disabled=false;
   $('#lerr').textContent=error?(/rate|seconds/i.test(error.message)?'ขอลิงก์ถี่เกินไป รอสักครู่แล้วลองใหม่':'ส่งลิงก์ไม่ได้ อีเมลนี้อาจยังไม่มีบัญชี'):'';
-  if(!error)$('#lf').innerHTML=`<p>ส่งลิงก์ไปที่ <b>${esc(em)}</b> แล้ว เปิดอีเมลแล้วกดลิงก์ จากนั้นกดปุ่ม 🔑 มุมขวาบนเพื่อตั้งรหัสผ่าน</p>`};
+  if(!error)$('#lf').innerHTML=`<p>ส่งลิงก์ไปที่ <b>${esc(em)}</b> แล้ว</p><p>เปิดอีเมลในเครื่องนี้ แล้วกดลิงก์ ระบบจะเปิดหน้าตั้งรหัสผ่านให้ทันที</p><p class="muted small">ไม่เห็นอีเมล ลองดูในโฟลเดอร์สแปม</p>`};
  const lf=$('#lf');if(lf)lf.onsubmit=async e=>{e.preventDefault();const em=$('#le').value.trim().toLowerCase(),pw=$('#lp').value,err=t=>{$('#lb').disabled=false;$('#lerr').textContent=t};
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return err('อีเมลไม่ถูกต้อง');
   if(!pw)return err('ใส่รหัสผ่าน');
@@ -509,6 +509,7 @@ function importEmp(){
   COLS.forEach(c=>D[c]={});for(const r of all)if(D[r.collection]&&r.data&&typeof r.data==='object')D[r.collection][r.id]=r.data};
  try{await loadAll()}catch(e){clearTimeout(fail);offline=true;paint();return}
  clearTimeout(fail);ready=1;paint();
+ if(/[?&]setpw=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);changePw(true)}
  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=p.new&&p.new.collection?p.new:p.old;if(!r||!D[r.collection])return;
   if(p.eventType==='DELETE')delete D[r.collection][r.id];else if(p.new.data&&typeof p.new.data==='object')D[r.collection][r.id]=p.new.data;schedule()}).subscribe();
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().then(schedule,()=>{})});
