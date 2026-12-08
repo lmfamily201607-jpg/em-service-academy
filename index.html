@@ -500,9 +500,9 @@ function deckSlides(m,sp,nq){const S=[],tr=D.tracks[m.track]?.name||'';
  S.push(`<div class="sl cv"><div class="k">${esc(tr)}</div><h4>${esc(m.title)}</h4><p>${esc(m.minutes)} นาที${sp?' · '+esc(sp.code):''}</p></div>`);
  const pts=m.points||[];
  if(pts.length)S.push(`<div class="sl"><div class="k">หัวข้อในบทนี้</div><ol>${pts.map(p=>`<li>${esc(String(p).split(/[:：]/)[0].slice(0,60))}</li>`).join('')}</ol></div>`);
- pts.forEach((p,i)=>{p=String(p);const c=p.match(/^([^:：]{2,60})[:：]\s*(.+)$/),h=c?c[1]:'ประเด็นที่ '+(i+1),b=c?c[2]:p;
+ pts.forEach((p,i)=>{p=String(p);const c=p.match(/^([^:：]{2,60})[:：]\s*(.+)$/),sh=!c&&p.length<=90,h=c?c[1]:sh?p:'ประเด็นที่ '+(i+1),b=c?c[2]:sh?'':p;
   const fl=b.split(/\s*(?:→|->)\s*/);
-  S.push(`<div class="sl"><div class="k">ประเด็นที่ ${i+1} / ${pts.length}</div><h4>${esc(h)}</h4>${fl.length>2?`<div class="flow">${fl.map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div>`:`<p>${esc(b)}</p>`}</div>`)});
+  S.push(`<div class="sl"><div class="k">ประเด็นที่ ${i+1} / ${pts.length}</div><h4>${esc(h)}</h4>${fl.length>2?`<div class="flow">${fl.map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div>`:b?`<p>${esc(b)}</p>`:''}</div>`)});
  const st=sp?.steps||[];for(let i=0;i<st.length;i+=4){const n=Math.ceil(st.length/4);
   S.push(`<div class="sl"><div class="k">ขั้นตอนตามคู่มือ ${esc(sp.code)}${n>1?` · ${i/4+1}/${n}`:''}</div><h4>${esc(sp.title||'ขั้นตอนการทำงาน')}</h4><ol start="${i+1}">${st.slice(i,i+4).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`)}
  S.push(`<div class="sl cv"><div class="k">สรุปบทเรียน</div><h4>${nq?'พร้อมทำแบบทดสอบแล้ว':'จบบทเรียน'}</h4><p>${nq?`แบบทดสอบ ${nq} ข้อ ผ่าน ${Math.ceil(nq*PASS)} ข้อขึ้นไป เลื่อนลงด้านล่างเพื่อเริ่มทำ`:'กดปุ่มด้านล่างเมื่อเรียนจบ'}</p></div>`);
