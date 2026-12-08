@@ -80,6 +80,14 @@ td.n{text-align:right;white-space:nowrap}
 .sop{cursor:pointer;text-align:left;font:inherit}
 .sop code{font-size:13px;color:var(--gd)}
 ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+.deck{margin:14px 0 6px;container-type:inline-size}.deck .stage{position:relative;min-height:56.25cqw;border-radius:14px;background:linear-gradient(135deg,#00a862,#00603a);color:#fff;box-shadow:0 2px 10px #0002}
+.deck .stage{display:flex}.deck .sl{position:relative;flex:1;box-sizing:border-box;padding:5% 6% 7%;display:none;flex-direction:column;justify-content:center;gap:2.5%;font-size:clamp(13px,2.3vw,20px);line-height:1.45}.deck .sl.on{display:flex}
+.deck .sl .k{font-size:.68em;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.deck .sl h4{margin:0;font-size:1.45em;line-height:1.25}.deck .sl.cv h4{font-size:1.9em}
+.deck .sl p{margin:0}.deck .flow{display:flex;flex-wrap:wrap;gap:.45em;align-items:center}.deck .flow span{background:#ffffff26;border:1px solid #ffffff55;border-radius:999px;padding:.2em .75em}.deck .flow i{font-style:normal;opacity:.7}
+.deck ol{margin:0;padding-left:1.3em}.deck ol li{margin:.25em 0}.deck .pg{position:absolute;right:3%;bottom:4%;font-size:.7em;opacity:.75}
+.deck .ctl{display:flex;gap:8px;align-items:center;margin-top:8px}.deck .ctl .sp{flex:1;text-align:center}
+.deck .stage:fullscreen{border-radius:0;align-items:center}.deck .stage:fullscreen .sl{font-size:3vw}
+
 .ph{margin-top:22px}
 .ci{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .ci .t{flex:1}
@@ -488,16 +496,36 @@ function embedUrl(u){u=String(u||'');let m;
  if((m=u.match(/^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:.*&)?v=([\w-]{6,})/)||u.match(/^https:\/\/youtu\.be\/([\w-]{6,})/)||u.match(/^https:\/\/(?:www\.)?youtube\.com\/(?:embed|shorts)\/([\w-]{6,})/)))return`https://www.youtube-nocookie.com/embed/${m[1]}`;
  return null}
 const PASS=0.8;
+function deckSlides(m,sp,nq){const S=[],tr=D.tracks[m.track]?.name||'';
+ S.push(`<div class="sl cv"><div class="k">${esc(tr)}</div><h4>${esc(m.title)}</h4><p>${esc(m.minutes)} นาที${sp?' · '+esc(sp.code):''}</p></div>`);
+ const pts=m.points||[];
+ if(pts.length)S.push(`<div class="sl"><div class="k">หัวข้อในบทนี้</div><ol>${pts.map(p=>`<li>${esc(String(p).split(/[:：]/)[0].slice(0,60))}</li>`).join('')}</ol></div>`);
+ pts.forEach((p,i)=>{p=String(p);const c=p.match(/^([^:：]{2,60})[:：]\s*(.+)$/),h=c?c[1]:'ประเด็นที่ '+(i+1),b=c?c[2]:p;
+  const fl=b.split(/\s*(?:→|->)\s*/);
+  S.push(`<div class="sl"><div class="k">ประเด็นที่ ${i+1} / ${pts.length}</div><h4>${esc(h)}</h4>${fl.length>2?`<div class="flow">${fl.map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}</div>`:`<p>${esc(b)}</p>`}</div>`)});
+ const st=sp?.steps||[];for(let i=0;i<st.length;i+=4){const n=Math.ceil(st.length/4);
+  S.push(`<div class="sl"><div class="k">ขั้นตอนตามคู่มือ ${esc(sp.code)}${n>1?` · ${i/4+1}/${n}`:''}</div><h4>${esc(sp.title||'ขั้นตอนการทำงาน')}</h4><ol start="${i+1}">${st.slice(i,i+4).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`)}
+ S.push(`<div class="sl cv"><div class="k">สรุปบทเรียน</div><h4>${nq?'พร้อมทำแบบทดสอบแล้ว':'จบบทเรียน'}</h4><p>${nq?`แบบทดสอบ ${nq} ข้อ ผ่าน ${Math.ceil(nq*PASS)} ข้อขึ้นไป เลื่อนลงด้านล่างเพื่อเริ่มทำ`:'กดปุ่มด้านล่างเมื่อเรียนจบ'}</p></div>`);
+ return S}
+function deckHtml(S){return `<div class="deck" id="deck"><div class="stage" tabindex="0" aria-label="สไลด์สอนงาน">${S.map((x,i)=>x.replace('<div class="sl','<div data-i="'+i+'" class="sl'+(i?'':' on')).replace(/<\/div>$/,`<div class="pg">${i+1} / ${S.length}</div></div>`)).join('')}</div>
+ <div class="ctl"><button type="button" class="btn sm" data-d="-1">‹ ก่อนหน้า</button><span class="sp small muted" id="dpg">1 / ${S.length}</span><button type="button" class="btn sm" data-fs title="เต็มจอ">⛶</button><button type="button" class="btn sm pri" data-d="1">ถัดไป ›</button></div></div>`}
+function deckBind(){const d=$('#deck');if(!d)return;const sl=[...d.querySelectorAll('.sl')],st=d.querySelector('.stage');let i=0;
+ const go=k=>{i=Math.max(0,Math.min(sl.length-1,i+k));sl.forEach((x,j)=>x.classList.toggle('on',j===i));$('#dpg').textContent=`${i+1} / ${sl.length}`};
+ d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(+b.dataset.d));
+ d.querySelector('[data-fs]').onclick=()=>{document.fullscreenElement?document.exitFullscreen():st.requestFullscreen?.()};
+ st.onkeydown=e=>{if(e.key==='ArrowRight'){go(1);e.preventDefault()}if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}};
+ st.onclick=e=>{const r=st.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)};
+ let x0=null;st.ontouchstart=e=>x0=e.touches[0].clientX;st.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)go(dx<0?1:-1);x0=null}}
 function openLesson(id,u,canSave){const m=D.modules[id];if(!m)return;const sp=D.sops[m.sop],qz=m.quiz?parseQuiz(m.quiz).qs||[]:[],pr=prog(u),done=pr.done?.[id],sc=pr.scores?.[id],emb=!!m.media,due=u.id?dueOf(u,m):null;
  openM(`<div class="row"><h2 class="sp">${esc(m.title)}</h2><button class="btn sm" data-x>ปิด</button></div>
  <p class="muted small" style="margin:4px 0 0">${esc(m.minutes)} นาที${sp?' · '+esc(sp.code):''}${done?' · เรียนจบเมื่อ '+esc(thDate(done)):''}${sc?` · คะแนนล่าสุด ${sc.s}/${sc.n}`:''}${due&&!done?' · ต้องเรียนจบภายใน '+esc(thDate(due)):''}${canSave?'':' · โหมดดูตัวอย่าง ไม่บันทึกผล'}</p>
- ${mediaHtml(m.media,m.title)}
- ${(m.points||[]).length?`<h3>สิ่งที่จะได้เรียน</h3><ul>${m.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}
+ ${emb?`<h3 style="margin-top:14px">สไลด์จากคู่มือ</h3>${mediaHtml(m.media,m.title)}`:''}
+ <h3 style="margin-top:14px">สไลด์สอนงาน</h3>${deckHtml(deckSlides(m,sp,qz.length))}
  ${m.doc?`<h3 style="margin-top:16px">คู่มือ PDF</h3>${mediaHtml(m.doc,'pdf')}`:''}
- ${sp?`<details${emb?'':' open'}><summary style="cursor:pointer;color:var(--gd);font-weight:500">ขั้นตอนตามคู่มือ ${esc(sp.code)}</summary><ol class="steps">${(sp.steps||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}
+ ${(m.points||[]).length||sp?`<details><summary style="cursor:pointer;color:var(--gd);font-weight:500">ดูเนื้อหาแบบรายการ</summary>${(m.points||[]).length?`<h3>สิ่งที่จะได้เรียน</h3><ul>${m.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${sp?`<h3>ขั้นตอนตามคู่มือ ${esc(sp.code)}</h3><ol class="steps">${(sp.steps||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}</details>`:''}
  ${qz.length?`<h3 style="margin-top:20px">แบบทดสอบท้ายบท (${qz.length} ข้อ ผ่าน ${Math.ceil(qz.length*PASS)} ข้อขึ้นไป)</h3><form class="quiz" id="qf">${qz.map((q,i)=>`<fieldset><legend>${i+1}. ${esc(q.q)}</legend>${q.opts.map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${esc(o.t)}</span></label>`).join('')}<div class="small" id="qr${i}"></div></fieldset>`).join('')}<button class="btn pri" id="qs">ส่งคำตอบ</button><div id="qres" style="margin-top:10px"></div></form>`
  :`<p style="margin-top:18px">${canSave?`<button class="btn ${done?'':'pri'}" id="mk">${done?'ยกเลิกว่าเรียนจบ':'เรียนจบบทนี้'}</button>`:''}</p>`}`,'wide');
- $('#sheet [data-x]').focus();$('#sheet').scrollTop=0;
+ $('#sheet [data-x]').focus();$('#sheet').scrollTop=0;deckBind();
  const mk=$('#mk');if(mk)mk.onclick=async()=>{mk.disabled=true;if(await setProgress(u,p=>{if(p.done[id])delete p.done[id];else p.done[id]=todayStr()})){closeM();toast('บันทึกแล้ว');paint()}else mk.disabled=false};
  const qf=$('#qf');if(qf)qf.onsubmit=async e=>{e.preventDefault();const ans=qz.map((q,i)=>{const r=qf.querySelector(`input[name=q${i}]:checked`);return r?+r.value:-1});
   if(ans.includes(-1)){$('#qres').innerHTML=`<p class="err">ยังตอบไม่ครบ ข้อที่ยังไม่ได้ตอบ: ${ans.map((a,i)=>a<0?i+1:0).filter(Boolean).join(', ')}</p>`;return}
