@@ -508,10 +508,10 @@ function openLesson(id,u,canSave){const m=D.modules[id];if(!m)return;const sp=D.
   const qa=$('#qa');if(qa)qa.onclick=()=>openLesson(id,u,canSave);
   if(canSave){const ok=await setProgress(u,p=>{p.scores=p.scores||{};const best=p.scores[id];p.scores[id]={s:right,n,at:todayStr(),tries:(best?.tries||0)+1,best:Math.max(right,best?.best||0)};if(pass&&!p.done[id])p.done[id]=todayStr()});pending=true;toast(ok?(pass?'ผ่านแล้ว บันทึกว่าเรียนจบ':'บันทึกคะแนนแล้ว'):'บันทึกคะแนนไม่สำเร็จ',!ok)}}}
 function training(){
- const u=me(),myT=u.id?tracksFor(u):[],mine=trackOf(u),tracks=[...myT.map(t=>({id:t,...D.tracks[t]})),...list('tracks',t=>!myT.includes(t.id)).sort(byOrder)];
- if(curFor!==u.id||!D.tracks[curTrack]){curTrack=myT[0]||tracks[0]?.id;curFor=u.id}
+ const u=me(),myT=u.id?tracksFor(u):[],mine=trackOf(u),onlyMine=u.role==='employee',tracks=[...myT.map(t=>({id:t,...D.tracks[t]})),...(onlyMine?[]:list('tracks',t=>!myT.includes(t.id)).sort(byOrder))];
+ if(curFor!==u.id||!D.tracks[curTrack]||(onlyMine&&!myT.includes(curTrack))){curTrack=myT[0]||tracks[0]?.id;curFor=u.id}
  const ms=modsOf(curTrack),dn=prog(u).done||{},done=ms.filter(m=>dn[m.id]).length,mineView=!!(u.id&&myT.includes(curTrack));
- shell(`<section class="band"><div class="wrap"><h1>ศูนย์เรียนรู้</h1><p class="muted">หลักสูตรแยกตามสายงาน${mine?` หลักสูตรของคุณคือ <b>${esc(D.tracks[mine]?.name)}</b>`:''}</p>
+ shell(`<section class="band"><div class="wrap"><h1>ศูนย์เรียนรู้</h1><p class="muted">${onlyMine?'หลักสูตรที่คุณต้องเรียน':'หลักสูตรแยกตามสายงาน'}${mine?` หลักสูตรของคุณคือ <b>${esc(D.tracks[mine]?.name)}</b>`:''}</p>
  <div class="tabs">${tracks.map(t=>`<button data-t="${esc(t.id)}" class="${t.id===curTrack?'on':''}">${esc(t.name)}${myT.includes(t.id)?(t.id===mine?' · ของฉัน':' · บังคับ'):''}</button>`).join('')}</div>
  ${curTrack?`<div class="row" style="margin:18px 0 6px"><h2 class="sp">${esc(D.tracks[curTrack]?.name)}</h2><span class="muted">${mineView?done+' / ':''}${ms.length} บทเรียน · ${ms.reduce((a,m)=>a+num(m.minutes),0)} นาที</span></div>
  ${mineView?`<div class="bar"><i style="width:${ms.length?100*done/ms.length:0}%"></i></div>`:''}
